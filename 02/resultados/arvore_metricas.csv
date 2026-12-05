@@ -1,0 +1,9 @@
+dados,metodo,grupo,escolhido,parte,f1_cv,acuracia,precisao,revocacao,f1,t_treino_s,params
+cdc,arvore,None,False,treino,0.5975161811957452,0.89665,0.8236681649403947,0.7396945428299231,0.7718874376077793,0.7202317714691162,"{'class_weight': None, 'criterion': 'gini', 'max_depth': None, 'min_samples_leaf': 5}"
+cdc,arvore,None,False,teste,0.5975161811957452,0.8206994225950539,0.6275483330666903,0.5962819254386339,0.6072530671948547,0.7202317714691162,"{'class_weight': None, 'criterion': 'gini', 'max_depth': None, 'min_samples_leaf': 5}"
+cdc,arvore,balanced,True,treino,0.6054909259484497,0.6903,0.6242273782399161,0.7295936733604169,0.6117490528406906,0.39157700538635254,"{'class_weight': 'balanced', 'criterion': 'entropy', 'max_depth': 7, 'min_samples_leaf': 20}"
+cdc,arvore,balanced,True,teste,0.6054909259484497,0.6882449068525983,0.6226353532458657,0.726842197433301,0.6095615779502087,0.39157700538635254,"{'class_weight': 'balanced', 'criterion': 'entropy', 'max_depth': 7, 'min_samples_leaf': 20}"
+bean,arvore,None,True,treino,0.9211938096999361,0.9516337456156544,0.9593638503230718,0.9567726847655746,0.9579855448559776,0.17950201034545898,"{'class_weight': None, 'criterion': 'gini', 'max_depth': 10, 'min_samples_leaf': 5}"
+bean,arvore,None,True,teste,0.9211938096999361,0.9051310446659284,0.9203986396503344,0.9193709901381614,0.9197479124889851,0.17950201034545898,"{'class_weight': None, 'criterion': 'gini', 'max_depth': 10, 'min_samples_leaf': 5}"
+bean,arvore,balanced,False,treino,0.9190403205477937,0.9433265645191066,0.953018024689447,0.9548534689799827,0.9538043433508154,0.19550633430480957,"{'class_weight': 'balanced', 'criterion': 'gini', 'max_depth': 10, 'min_samples_leaf': 5}"
+bean,arvore,balanced,False,teste,0.9190403205477937,0.8981173864894795,0.9083258966895494,0.9105773482063568,0.9091174853264387,0.19550633430480957,"{'class_weight': 'balanced', 'criterion': 'gini', 'max_depth': 10, 'min_samples_leaf': 5}"
