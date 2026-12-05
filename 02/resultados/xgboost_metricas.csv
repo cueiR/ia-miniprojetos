@@ -1,0 +1,9 @@
+dados,metodo,grupo,escolhido,parte,f1_cv,acuracia,precisao,revocacao,f1,t_treino_s,params
+cdc,xgboost,True,True,treino,0.6466611688235138,0.71455,0.6374369540021458,0.7491316371556542,0.6335493803330612,7.033646821975708,"{'subsample': 0.7, 'n_estimators': 400, 'max_depth': 5, 'learning_rate': 0.05, 'balanceado': True}"
+cdc,xgboost,True,True,teste,0.6466611688235138,0.7087918073864256,0.6329560692046963,0.7417140720348063,0.6273839352725811,7.033646821975708,"{'subsample': 0.7, 'n_estimators': 400, 'max_depth': 5, 'learning_rate': 0.05, 'balanceado': True}"
+cdc,xgboost,False,False,treino,0.6049912042237962,0.86775,0.7870055208130156,0.6103953669253323,0.6414523851580293,2.140033483505249,"{'subsample': 0.7, 'n_estimators': 100, 'max_depth': 7, 'learning_rate': 0.3, 'balanceado': False}"
+cdc,xgboost,False,False,teste,0.6049912042237962,0.8500926026800305,0.6981462337553331,0.580942626059841,0.5995176398346993,2.140033483505249,"{'subsample': 0.7, 'n_estimators': 100, 'max_depth': 7, 'learning_rate': 0.3, 'balanceado': False}"
+bean,xgboost,True,True,treino,0.9401235359807403,1.0,1.0,1.0,1.0,6.473318576812744,"{'subsample': 0.7, 'n_estimators': 400, 'max_depth': 7, 'learning_rate': 0.1, 'balanceado': True}"
+bean,xgboost,True,True,teste,0.9401235359807403,0.9184200812107789,0.930857382602712,0.9304123161814244,0.9305876098833055,6.473318576812744,"{'subsample': 0.7, 'n_estimators': 400, 'max_depth': 7, 'learning_rate': 0.1, 'balanceado': True}"
+bean,xgboost,False,False,treino,0.9400810002949604,0.9643714232970279,0.974393502138553,0.9716308600357509,0.9729608657195633,2.4686968326568604,"{'subsample': 1.0, 'n_estimators': 200, 'max_depth': 5, 'learning_rate': 0.05, 'balanceado': False}"
+bean,xgboost,False,False,teste,0.9400810002949604,0.9217423403469915,0.9348056960255884,0.9312829223721703,0.9329730676045084,2.4686968326568604,"{'subsample': 1.0, 'n_estimators': 200, 'max_depth': 5, 'learning_rate': 0.05, 'balanceado': False}"
