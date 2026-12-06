@@ -78,3 +78,18 @@ grava("tab_teste", "l|rrrrr|rrrrr",
       r"& \multicolumn{5}{c|}{CDC} & \multicolumn{5}{c}{Dry Bean} \\" "\n"
       "Modelo" + " & Acur. & Prec. & Rev. & F1 & F1 tr." * 2, teste)
 
+# SVM por conjunto: todas as variantes e o classificador da classe majoritaria
+NUCLEOS = {"linear None": "Linear", "linear balanced": "Linear, bal.",
+           "rbf None": "RBF", "rbf balanced": "RBF, bal."}
+for nome, carrega in DADOS.items():
+    df, alvo = carrega()
+    _, _, y_tr, y_te = divide(limpa(df, alvo), alvo)
+    t = metricas(y_te, [y_tr.mode()[0]] * len(y_te))
+    linhas = [["Classe majoritária"] + [num(t[m]) for m in MET] + ["--"]]
+    for g, rotulo in NUCLEOS.items():
+        q = tab[(tab.metodo == "svm") & (tab.dados == nome) & (tab.grupo == g)].set_index("parte")
+        if q.loc["teste", "escolhido"]:
+            rotulo += r"$^\ast$"
+        linhas.append([rotulo] + [num(q.loc["teste", m]) for m in MET] + [num(q.loc["treino", "f1"])])
+    grava(f"tab_svm_{nome}", "lrrrrr", "Modelo & Acur. & Prec. & Rev. & F1 & F1 tr.", linhas)
+
