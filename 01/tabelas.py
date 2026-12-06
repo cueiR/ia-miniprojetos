@@ -107,3 +107,16 @@ for nome, carrega in DADOS.items():
         linhas.append([rotulo] + [num(q.loc["teste", m]) for m in MET] + [num(q.loc["treino", "f1"])])
     grava(f"tab_log_{nome}", "lrrrrr", "Modelo & Acur. & Prec. & Rev. & F1 & F1 tr.", linhas)
 
+# versao em torch contra o sklearn
+tt = pd.read_csv("resultados/torch_metricas.csv")
+linhas = []
+for m, rotulo in (("SVM linear", "SVM linear"), ("SVM RBF", "SVM RBF"), ("Reg. logistica", "Reg. logística")):
+    linha = [rotulo]
+    for nome in DADOS:
+        q = tt[(tt.dados == nome) & (tt.modelo == m)].set_index("impl")
+        linha += [num(q.loc["sklearn", "f1"]), num(q.loc["torch", "f1"]),
+                  f"{100 * q.loc['torch', 'concordancia']:.1f}".replace(".", ",")]
+    linhas.append(linha)
+grava("tab_torch", "lrrr|rrr", r"& \multicolumn{3}{c|}{CDC} & \multicolumn{3}{c}{Dry Bean} \\" "\n"
+      "Modelo" + r" & F1 skl. & F1 torch & Iguais (\%)" * 2, linhas)
+
