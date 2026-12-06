@@ -120,3 +120,16 @@ for m, rotulo in (("SVM linear", "SVM linear"), ("SVM RBF", "SVM RBF"), ("Reg. l
 grava("tab_torch", "lrrr|rrr", r"& \multicolumn{3}{c|}{CDC} & \multicolumn{3}{c}{Dry Bean} \\" "\n"
       "Modelo" + r" & F1 skl. & F1 torch & Iguais (\%)" * 2, linhas)
 
+# k-NN: F1 de validacao por k (melhor tipo de voto) e metricas no teste
+cv = {n: pd.read_csv(f"resultados/knn_{n}_cv.csv").groupby("param_knn__n_neighbors").mean_test_score.max()
+      for n in DADOS}
+grava("tab_k", "rrr", "$k$ & CDC & Dry Bean",
+      [[str(k), num(cv["cdc"][k]), num(cv["bean"][k])] for k in (1, 3, 5, 11, 21, 51)])
+for nome, carrega in DADOS.items():
+    df, alvo = carrega()
+    _, _, y_tr, y_te = divide(limpa(df, alvo), alvo)
+    t = metricas(y_te, [y_tr.mode()[0]] * len(y_te))
+    q = tab[(tab.metodo == "knn") & (tab.dados == nome)].set_index("parte")
+    grava(f"tab_knn_{nome}", "lrrrrr", "Modelo & Acur. & Prec. & Rev. & F1 & F1 tr.",
+          [["Classe majoritária"] + [num(t[m]) for m in MET] + ["--"],
+           ["$k$-NN$^\\ast$"] + [num(q.loc["teste", m]) for m in MET] + [num(q.loc["treino", "f1"])]])
