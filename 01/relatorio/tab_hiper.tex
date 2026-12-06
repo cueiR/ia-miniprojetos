@@ -1,0 +1,11 @@
+\begin{tabular}{llrlr}
+\hline
+& \multicolumn{2}{c}{CDC} & \multicolumn{2}{c}{Dry Bean} \\
+Modelo & Hiperparâmetros & F1 CV & Hiperparâmetros & F1 CV \\
+\hline
+SVM linear & $C$=10, bal. & 0,616 & $C$=100 & 0,938 \\
+SVM RBF & $C$=1, bal., $\gamma$=scale & 0,627 & $C$=10, $\gamma$=scale & 0,942 \\
+Reg. logística & $C$=0,01, bal. & 0,630 & $C$=100 & 0,936 \\
+$k$-NN & $k$=3, voto=uniforme & 0,580 & $k$=15, voto=distância & 0,938 \\
+\hline
+\end{tabular}
