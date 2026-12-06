@@ -90,3 +90,18 @@ linhas += [[ROT[m]] + [num(esc[(esc.dados == d) & (esc.metodo == m) & (esc.parte
                        for d in DADOS] for m in ROT]
 grava("tab_comp", "lrr", "Modelo & CDC & Dry Bean", linhas)
 
+# curva F1 x numero de arvores
+fig, eixos = plt.subplots(1, 2, figsize=(7, 2.6), sharex=True)
+for ax, (nome, titulo) in zip(eixos, (("cdc", "CDC"), ("bean", "Dry Bean"))):
+    c = pd.read_csv(f"resultados/curva_{nome}.csv")
+    ax.plot(c.arvores, c.treino, "o--", color="#888", ms=3, label="treino")
+    ax.plot(c.arvores, c.teste, "o-", color="#1f6fb2", ms=3, label="teste")
+    ax.set_xscale("log")
+    ax.set_title(titulo, fontsize=9)
+    ax.set_xlabel("número de árvores", fontsize=8)
+    ax.tick_params(labelsize=7)
+    ax.grid(alpha=.3)
+eixos[0].set_ylabel("F1 macro", fontsize=8)
+eixos[0].legend(fontsize=7)
+fig.tight_layout()
+fig.savefig("resultados/curva_painel.png", dpi=200)
