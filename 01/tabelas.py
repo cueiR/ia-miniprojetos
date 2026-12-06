@@ -93,3 +93,17 @@ for nome, carrega in DADOS.items():
         linhas.append([rotulo] + [num(q.loc["teste", m]) for m in MET] + [num(q.loc["treino", "f1"])])
     grava(f"tab_svm_{nome}", "lrrrrr", "Modelo & Acur. & Prec. & Rev. & F1 & F1 tr.", linhas)
 
+# regressao logistica por conjunto, no mesmo formato da SVM
+for nome, carrega in DADOS.items():
+    df, alvo = carrega()
+    _, _, y_tr, y_te = divide(limpa(df, alvo), alvo)
+    t = metricas(y_te, [y_tr.mode()[0]] * len(y_te))
+    linhas = [["Classe majoritária"] + [num(t[m]) for m in MET] + ["--"]]
+    for balanceado, rotulo in ((False, "Sem pesos"), (True, "Balanceada")):
+        q = tab[(tab.metodo == "logistica") & (tab.dados == nome)
+                & (tab.grupo.notna() == balanceado)].set_index("parte")
+        if q.loc["teste", "escolhido"]:
+            rotulo += r"$^\ast$"
+        linhas.append([rotulo] + [num(q.loc["teste", m]) for m in MET] + [num(q.loc["treino", "f1"])])
+    grava(f"tab_log_{nome}", "lrrrrr", "Modelo & Acur. & Prec. & Rev. & F1 & F1 tr.", linhas)
+
