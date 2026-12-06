@@ -63,3 +63,15 @@ grava("tab_hiper", "lp{3.2cm}rp{3.2cm}r",
       r"& \multicolumn{2}{c}{CDC} & \multicolumn{2}{c}{Dry Bean} \\" "\n"
       r"Modelo & Hiperparâmetros & F1 CV & Hiperparâmetros & F1 CV", linhas)
 
+# treino x teste por conjunto
+for nome, carrega in DADOS.items():
+    df, alvo = carrega()
+    _, _, y_tr, y_te = divide(limpa(df, alvo), alvo)
+    t = metricas(y_te, [y_tr.mode()[0]] * len(y_te))
+    linhas = [["Classe majoritária"] + [num(t[m]) for m in MET] + ["--", "--"]]
+    for m in ROT:
+        q = esc[(esc.dados == nome) & (esc.metodo == m)].set_index("parte")
+        linhas.append([ROT[m]] + [num(q.loc["teste", c]) for c in MET] + [num(q.loc["treino", "f1"]),
+                      num(q.loc["teste", "t_treino_s"], 1)])
+    grava(f"tab_{nome}", "lrrrrrr", "Modelo & Acur. & Prec. & Rev. & F1 & F1 tr. & Tempo (s)", linhas)
+
