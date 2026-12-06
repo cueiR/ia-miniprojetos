@@ -75,3 +75,18 @@ for nome, carrega in DADOS.items():
                       num(q.loc["teste", "t_treino_s"], 1)])
     grava(f"tab_{nome}", "lrrrrrr", "Modelo & Acur. & Prec. & Rev. & F1 & F1 tr. & Tempo (s)", linhas)
 
+# comparacao com o mini-projeto I (melhor variante pela CV)
+um = []
+for m in ("svm", "logistica", "knn"):
+    t = pd.read_csv(f"../01/resultados/{m}_metricas.csv")
+    t = t[t.parte == "teste"].copy()
+    t["modelo"] = t.grupo.astype(str).str.split().str[0] if m == "svm" else m
+    um.append(t.loc[t.groupby(["dados", "modelo"]).f1_cv.idxmax()])
+um = pd.concat(um)
+rot1 = {"linear": "SVM linear", "rbf": "SVM RBF", "logistica": "Reg. logística", "knn": "$k$-NN"}
+linhas = [[rot1[k]] + [num(um[(um.dados == d) & (um.modelo == k)].f1.iloc[0]) for d in DADOS]
+          for k in rot1]
+linhas += [[ROT[m]] + [num(esc[(esc.dados == d) & (esc.metodo == m) & (esc.parte == "teste")].f1.iloc[0])
+                       for d in DADOS] for m in ROT]
+grava("tab_comp", "lrr", "Modelo & CDC & Dry Bean", linhas)
+
