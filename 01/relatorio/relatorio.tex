@@ -119,4 +119,62 @@ estão na Figura~\ref{fig:painel}.
 cruzada.}\label{tab:svmbean}
 \footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_svm_bean}}\end{table}
 
+\section{Regressão logística}
+\subsection{Sobre o método}
+Apesar do nome, a regressão logística é um classificador. Ela combina os atributos
+linearmente e passa o resultado pela função sigmoide, que o transforma em probabilidade:
+\[
+P(y=1\mid x)=\sigma(w^\top x+b),\qquad \sigma(z)=\frac{1}{1+e^{-z}} .
+\]
+Os valores de $w$ e $b$ são ajustados no treino minimizando a entropia cruzada, aqui com
+regularização $L_2$:
+\[
+\begin{split}
+-\sum_i&\bigl[y_i\log p_i+(1-y_i)\log(1-p_i)\bigr]\\
+&+\frac{1}{2C}\|w\|^2 .
+\end{split}
+\]
+Essa perda cresce muito quando o modelo dá alta probabilidade à classe errada. Um $C$
+menor aumenta o peso da regularização. Com $K$ classes, usa-se o softmax, que transforma
+um escore $z_k$ por classe em probabilidades que somam 1:
+\[
+p_k=\frac{e^{z_k/T}}{\sum_j e^{z_j/T}} .
+\]
+Com $K=2$, ele se reduz à sigmoide da diferença entre os dois escores. A temperatura $T$
+controla quão concentrada é a distribuição: com $T$ próximo de zero, quase toda a
+probabilidade vai para o maior escore; com $T$ grande, as classes ficam quase
+equiprováveis. A classe escolhida não muda. A implementação usada não expõe $T$.
+
+\subsection{Implementação}
+Foi usada a \texttt{LogisticRegression} em um \emph{pipeline} com
+\texttt{StandardScaler}. A busca testou $C\in\{0{,}01;0{,}1;1;10;100\}$, com e sem
+\texttt{class\_weight="balanced"}, e o modelo final foi ajustado no treino completo. Os
+hiperparâmetros escolhidos estão na Tabela~\ref{tab:hiper}.
+
+\subsection{Resultados no CDC}
+Sem pesos, o modelo tem a maior acurácia (0,851), pouco acima do classificador trivial, e
+encontra só 15,4\% dos casos de diabetes (Tabela~\ref{tab:logcdc}). Com pesos balanceados,
+a revocação da classe positiva sobe para 75,9\%, a precisão cai de 54,0\% para 31,8\% e o
+F1 macro passa de 0,578 para 0,628. Foi esta a versão escolhida ($C=0{,}01$). Os valores de
+treino e teste quase coincidem, sem sinal de sobreajuste.
+
+\begin{table}[H]\centering
+\caption{CDC: regressão logística no teste. Médias macro; $^\ast$ escolhido na validação
+cruzada.}\label{tab:logcdc}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_log_cdc}}\end{table}
+
+\subsection{Resultados no Dry Bean}
+No Dry Bean (Tabela~\ref{tab:logbean}), as duas versões são quase iguais, e a sem pesos foi
+a escolhida, com F1 de 0,930. As classes são menos desbalanceadas e bem separáveis, então
+o balanceamento tem pouco a corrigir. Como na SVM, a principal confusão é entre SIRA e
+DERMASON (54 e 43 exemplos). O $C$ escolhido (100) está no limite superior da grade.
+
+\begin{table}[H]\centering
+\caption{Dry Bean: regressão logística no teste. Médias macro; $^\ast$ escolhido na
+validação cruzada.}\label{tab:logbean}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_log_bean}}\end{table}
+
+Além do desempenho próximo ao da SVM, o custo é muito menor: no CDC, a busca levou
+segundos, contra cerca de 7 horas.
+
 \end{document}
