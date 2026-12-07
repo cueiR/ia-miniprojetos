@@ -1,0 +1,10 @@
+\begin{tabular}{lp{3.2cm}rp{3.2cm}r}
+\hline
+& \multicolumn{2}{c}{CDC} & \multicolumn{2}{c}{Dry Bean} \\
+Modelo & Hiperparâmetros & F1 CV & Hiperparâmetros & F1 CV \\
+\hline
+Árvore & entropy, prof.=7, folha=20, bal. & 0,605 & gini, prof.=10, folha=5 & 0,921 \\
+Floresta & $n$=200, prof.=15, feat.=log2, folha=1, bal. & 0,660 & $n$=200, prof.=15, feat.=0,5, folha=1 & 0,935 \\
+XGBoost & $n$=400, $\eta$=0,05, prof.=5, sub.=0,7, bal. & 0,647 & $n$=400, $\eta$=0,1, prof.=7, sub.=0,7, bal. & 0,940 \\
+\hline
+\end{tabular}

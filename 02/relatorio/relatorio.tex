@@ -1,0 +1,237 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,graphicx,url,float}
+\graphicspath{{../resultados/}}
+
+\title{Mini-projeto: classificação com métodos tradicionais II\\
+{\large Árvore de decisão, floresta aleatória e XGBoost em dados de diabetes (CDC) e de grãos de feijão}}
+\author{\IEEEauthorblockN{Rafael Magalhães Coelho}
+\IEEEauthorblockA{Matrícula 12613EMC008}}
+
+\begin{document}
+\setlength{\emergencystretch}{3em}
+\maketitle
+
+\begin{abstract}
+Este trabalho avalia uma árvore de decisão, uma floresta aleatória e o XGBoost nos mesmos
+dois conjuntos do mini-projeto I: um problema binário desbalanceado (diabetes, CDC) e um de
+sete classes (Dry Bean). A escolha de hiperparâmetros usou apenas o treino. No CDC, a floresta
+tem o melhor F1 macro no teste (0,644), à frente do XGBoost (0,627) e da árvore (0,610); no
+Dry Bean, floresta e XGBoost empatam (0,932 e 0,931) e superam a árvore (0,920). O ganho com
+o número de árvores satura por volta de 25. Código: \url{https://github.com/cueiR/ia-miniprojetos}.
+\end{abstract}
+
+\section{Dados e protocolo}
+Os conjuntos, a limpeza (remoção de valores ausentes e de duplicadas), a divisão estratificada
+80/20 com semente 42 e as métricas (acurácia, precisão, revocação e F1, médias macro, e
+matrizes de confusão) são os mesmos do mini-projeto I, o que permite comparar os métodos dos
+dois trabalhos. O CDC (OpenML, conjunto 46841) tem 229.474 linhas depois da limpeza, com
+15,3\% de casos positivos; o Dry Bean (UCI Machine Learning Repository) tem 13.543 linhas e
+sete classes, de 3,9\% a 26,2\%.
+
+A busca de hiperparâmetros usou validação cruzada estratificada com 5 partições e F1 macro,
+numa subamostra estratificada de 10.000 exemplos do treino. O modelo final, com os
+hiperparâmetros escolhidos, foi ajustado no treino completo. Árvore, floresta e XGBoost foram
+testados com e sem pesos de classe, e a escolha foi pela validação, nunca pelo teste. Como
+árvores não usam distâncias, não há padronização. As métricas de treino do CDC são calculadas
+em 20.000 exemplos.
+
+\section{Árvore de decisão}
+\subsection{Sobre o método}
+Uma árvore de decisão é um conjunto de testes aninhados sobre os atributos. Cada nó interno
+aplica um teste do tipo ``atributo $\le$ limiar'' e envia o exemplo para o filho esquerdo ou
+direito. O algoritmo escolhe, entre todos os atributos e limiares candidatos, o par que mais
+reduz a impureza dos filhos, ponderada pelo tamanho de cada um. O critério de impureza mede
+quão misturadas estão as classes em um nó: o índice de Gini é $1-\sum_k p_k^2$ e a entropia é
+$-\sum_k p_k\log p_k$, em que $p_k$ é a proporção da classe $k$. Ambos valem zero em um nó
+puro e são máximos quando as classes são equiprováveis; na prática, as divisões escolhidas
+são quase sempre parecidas. O processo se repete recursivamente até um critério de parada.
+Uma folha prediz a classe mais frequente entre os exemplos de treino que chegaram a ela.
+
+\smallskip\noindent\textbf{Caixa branca.} A predição de um exemplo é uma sequência de testes
+legíveis, que podem ser lidos como regras (se HighBP $\le$ 0,5 e GenHlth $\le$ 2,5 \ldots).
+A estrutura pode ser desenhada (Figura~\ref{fig:arvore}), resumida pela profundidade e pelo
+número de folhas ou pela importância dos atributos. Em árvores profundas, porém, a legibilidade
+se perde na prática.
+
+\smallskip\noindent\textbf{Memorização.} Sem limite, a árvore continua dividindo até que cada
+folha seja pura, e pode chegar a uma folha por exemplo de treino, ajustando inclusive o
+ruído. Controlam esse comportamento \texttt{max\_depth}, \texttt{min\_samples\_leaf},
+\texttt{min\_samples\_split}, \texttt{max\_leaf\_nodes} e a poda por custo-complexidade.
+
+\smallskip\noindent\textbf{Instabilidade.} A cada nó, a divisão escolhida é a melhor
+entre candidatas que muitas vezes têm ganhos quase iguais. Uma pequena mudança nos dados
+pode trocar o atributo ou o limiar do nó, e todos os nós abaixo dele são recalculados. A
+árvore é, por isso, um modelo de alta variância.
+
+\subsection{Implementação}
+Foi usado o \texttt{DecisionTreeClassifier} com \texttt{GridSearchCV} sobre
+\texttt{criterion} (gini, entropia), \texttt{max\_depth} $\in\{3,5,7,10,15,\text{sem limite}\}$,
+\texttt{min\_samples\_leaf} $\in\{1,5,20\}$ e pesos de classe (nenhum ou balanceado), com 72
+combinações por conjunto. A Tabela~\ref{tab:hiper} mostra as escolhidas.
+
+\begin{table*}[!t]\centering
+\caption{Hiperparâmetros escolhidos pela validação cruzada ($n$: número de árvores; prof.:
+\texttt{max\_depth}; folha: \texttt{min\_samples\_leaf}; feat.: \texttt{max\_features};
+$\eta$: taxa de aprendizado; sub.: \texttt{subsample}; bal.: pesos balanceados).}\label{tab:hiper}
+\footnotesize\input{tab_hiper}\end{table*}
+
+\subsection{Resultados}
+No CDC, o F1 de validação do melhor modelo é 0,605 (profundidade 7, 126 folhas, pesos
+balanceados), e no teste, 0,610 (Tabela~\ref{tab:cdc}). No Dry Bean, o melhor é uma árvore de
+profundidade 10 com 237 folhas, F1 de 0,921 na validação e 0,920 no teste
+(Tabela~\ref{tab:bean}).
+
+\textbf{Há sobreajuste?} No Dry Bean, o F1 cai de 0,958 no treino para 0,920 no teste,
+uma queda de 0,038, o que indica sobreajuste moderado: a árvore, com 237 folhas, ajusta
+em parte o treino. No CDC, a árvore escolhida quase não muda (0,612 contra 0,610), porque é
+rasa e cada folha tem pelo menos 20 exemplos. A busca confirma o papel da restrição: a melhor
+árvore sem pesos de classe tem F1 de 0,772 no treino e 0,607 no teste, uma diferença de 0,165.
+Esse valor mistura sobreajuste com o efeito dos pesos, mas mostra que, sem regularizar, a árvore
+decora o treino sem ganhar no teste.
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=.72\textwidth]{arvore_cdc.png}
+\caption{CDC: dois primeiros níveis da árvore escolhida. Cores indicam a classe majoritária
+do nó. A raiz divide por pressão alta (HighBP).}\label{fig:arvore}\end{figure*}
+
+\section{Floresta aleatória}
+\subsection{Sobre o método}
+A floresta treina muitas árvores e combina suas previsões por voto. Cada árvore usa uma
+amostra \emph{bootstrap} do treino (sorteio com reposição), e em cada nó só considera um
+subconjunto aleatório de atributos (\texttt{max\_features}). Isso resolve o problema da
+variância da árvore única: o erro de um conjunto de modelos com erros pouco correlacionados
+é menor que o de cada um, e o sorteio de exemplos e de atributos é o que decorrela as árvores.
+O viés de cada árvore, profunda, é baixo, e a média reduz a variância sem aumentá-lo.
+
+Entre as vantagens estão a robustez ao sobreajuste, o bom desempenho sem muito ajuste,
+a estimativa de erro \emph{out-of-bag}, a importância de atributos, o tratamento de não
+linearidades e interações, e o paralelismo, já que as árvores são independentes. A perda é a
+interpretabilidade: a floresta não é uma sequência de regras que se leia.
+
+\subsection{Implementação}
+Foi usado o \texttt{RandomForestClassifier} com \texttt{RandomizedSearchCV} (30 combinações)
+sobre \texttt{n\_estimators} $\in\{100,200,300\}$, \texttt{max\_depth} $\in\{5,10,15,\text{sem limite}\}$,
+\texttt{max\_features} $\in\{\sqrt{p},\log_2 p,0{,}5p\}$, \texttt{min\_samples\_leaf} $\in\{1,5,20\}$ e pesos
+de classe, com a mesma validação da seção anterior (Tabela~\ref{tab:hiper}).
+
+\subsection{Resultados}
+Com os demais hiperparâmetros fixos no melhor valor, o F1 no teste é 0,644 no CDC e 0,932 no
+Dry Bean (Tabelas~\ref{tab:cdc} e~\ref{tab:bean}). O ganho sobre a árvore é de 0,034 no CDC e
+de 0,012 no Dry Bean. O sobreajuste é claro no Dry Bean: o F1 de treino é 0,996, contra 0,932
+no teste. No CDC, a diferença é parecida (0,712 contra 0,644), com 200 árvores de profundidade
+máxima 15. Mesmo assim, o teste não piora ao crescer a floresta, o que é uma propriedade do
+método: acrescentar árvores não aumenta o sobreajuste.
+
+\smallskip\noindent\textbf{Quando o ganho satura?} A Figura~\ref{fig:curva} mostra o F1 em
+função do número de árvores. No Dry Bean, o teste sobe de 0,908 (uma árvore) para 0,932 com 25
+e fica entre 0,930 e 0,932 depois. No CDC, vai de 0,605 a 0,642 com 25, e chega a 0,645 com
+500: as 475 árvores seguintes acrescentam menos de 0,004. Nos dois conjuntos, o ganho útil termina
+em torno de 25 árvores. O F1 de treino também estabiliza, e o escolhido (200) está na região
+plana.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{curva_painel.png}
+\caption{F1 macro da floresta em função do número de árvores, com os demais
+hiperparâmetros fixos nos valores escolhidos.}\label{fig:curva}\end{figure}
+
+\section{XGBoost}
+\subsection{Sobre o método}
+O XGBoost é uma implementação eficiente de \emph{gradient boosting} sobre árvores. As árvores
+são construídas em sequência: cada nova árvore, rasa, ajusta o gradiente da perda do conjunto
+atual (para a perda logística, o resíduo ponderado), e sua contribuição entra multiplicada
+pela taxa de aprendizado $\eta$. A função objetivo inclui regularização sobre o número de folhas
+e o tamanho dos pesos, e há amostragem de exemplos (\texttt{subsample}) e de atributos.
+
+A diferença essencial para a floresta está na forma de combinar as árvores. A floresta
+treina árvores profundas e independentes, e reduz a \emph{variância} pela média. O \emph{boosting}
+treina árvores rasas e dependentes, em que cada uma corrige os erros das anteriores, e reduz
+principalmente o \emph{viés}. Por isso o número de árvores importa mais e, em excesso, pode
+causar sobreajuste, o que não ocorre na floresta.
+
+\subsection{Implementação}
+Foi usado o \texttt{XGBClassifier} com \texttt{RandomizedSearchCV} (30 combinações) sobre
+\texttt{n\_estimators} $\in\{100,200,400\}$, \texttt{learning\_rate} $\in\{0{,}01;0{,}05;0{,}1;0{,}3\}$,
+\texttt{max\_depth} $\in\{3,5,7\}$, \texttt{subsample} $\in\{0{,}7;1\}$ e pesos de classe
+(Tabela~\ref{tab:hiper}). Os rótulos de texto do Dry Bean são codificados internamente.
+
+\subsection{Resultados}
+O F1 no teste é 0,627 no CDC e 0,931 no Dry Bean. No CDC, o XGBoost fica 0,017 abaixo da
+floresta. No Dry Bean, a diferença é de 0,001. O F1 de treino do XGBoost no Dry Bean é
+1,000, contra 0,931 no teste, a maior diferença entre os modelos escolhidos; ela não prejudicou o teste,
+mas indica que o modelo tem folga. No CDC, com treino 0,634 e teste 0,627, o sobreajuste
+é pequeno.
+
+\begin{table}[H]\centering
+\caption{CDC: métricas macro no teste, F1 no treino (F1 tr.) e tempo de ajuste final.}\label{tab:cdc}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_cdc}}\end{table}
+\begin{table}[H]\centering
+\caption{Dry Bean: métricas macro no teste, F1 no treino (F1 tr.) e tempo de ajuste final.}\label{tab:bean}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_bean}}\end{table}
+
+\section{Comparação}
+\begin{figure*}[!t]\centering
+\includegraphics[width=.19\textwidth]{arvore_cdc_balanced.png}
+\includegraphics[width=.19\textwidth]{floresta_cdc_balanced.png}
+\includegraphics[width=.19\textwidth]{xgboost_cdc_True.png}\\
+\includegraphics[width=.23\textwidth]{arvore_bean_None.png}
+\includegraphics[width=.23\textwidth]{floresta_bean_None.png}
+\includegraphics[width=.23\textwidth]{xgboost_bean_True.png}
+\caption{Matrizes de confusão no teste: árvore, floresta e XGBoost (da esquerda para a
+direita), no CDC (acima) e no Dry Bean (abaixo).}\label{fig:conf}\end{figure*}
+
+\textbf{Onde os modelos erram.} Na Figura~\ref{fig:conf}, no CDC, os três modelos erram
+muito mais com falsos positivos do que com falsos negativos, efeito dos pesos balanceados. A
+revocação dos casos de diabetes é 0,78 na árvore, 0,72 na floresta e 0,79 no XGBoost, e a
+precisão nessa classe, 0,30, 0,34 e 0,32. A floresta, então, troca revocação por precisão e tem a maior
+acurácia (0,741), o que sustenta o F1 macro maior. No Dry Bean, o erro é dominado por
+DERMASON e SIRA: na floresta, 55 SIRA previstas como DERMASON e 41 no sentido oposto, e o
+mesmo par lidera na árvore (60 e 55) e no XGBoost (50 e 47). BOMBAY é acertada em todos os casos, e a SIRA tem a menor
+revocação nos três modelos (0,84 a 0,87).
+
+\textbf{Floresta contra XGBoost.} Aplicou-se o teste exato de McNemar aos erros pareados. No CDC,
+a floresta é significativamente melhor que o XGBoost e que a árvore, e o XGBoost é melhor que a
+árvore ($p<0{,}001$ nos três pares). No Dry Bean, floresta e XGBoost não diferem
+($p=0{,}54$), e os dois superam a árvore ($p=0{,}0002$ e $0{,}003$, abaixo do limite de
+0,017 por Bonferroni). No Dry Bean, portanto, a diferença de 0,001 no F1 é ruído. No CDC, a
+diferença de 0,017 é pequena, mas, com 45.895 exemplos de teste, estatisticamente
+detectável.
+
+\smallskip\noindent\textbf{A diferença compensa o custo?} A floresta levou 27,1 s para o ajuste
+final no CDC e o XGBoost, 7,0 s; no Dry Bean, 11,8 s e 6,5 s. No CDC, a floresta ganha 0,017 de F1 e custa
+quatro vezes mais; no Dry Bean, o XGBoost iguala a floresta em metade do tempo. A escolha
+depende, então, do problema. Com poucos dados e classes bem separadas, os dois são equivalentes
+e o mais barato basta. No CDC, em que os rótulos são ruidosos, a floresta foi melhor, possivelmente porque
+o voto de árvores profundas amortece o ruído; este trabalho não testou essa explicação. A árvore única é a mais barata (0,4 s e 0,2 s) e a mais interpretável, mas
+perde 0,034 e 0,012 de F1.
+
+\smallskip\noindent\textbf{Contra o mini-projeto I.} A Tabela~\ref{tab:comp} reúne o F1 de teste
+dos sete modelos. No CDC, a floresta é a melhor de todos (0,644), seguida da SVM gaussiana
+(0,631); a árvore (0,610) fica perto do fim, acima só do $k$-NN. No Dry Bean, SVM, regressão logística, floresta e
+XGBoost ficam entre 0,930 e 0,934, e só a árvore (0,920) e o $k$-NN (0,928) ficam abaixo.
+Nos dois problemas, portanto, o ganho dos métodos de conjunto sobre os modelos do
+mini-projeto I é pequeno ou nulo, em especial nos dados de feijão, em que os atributos já
+separam bem as classes.
+
+\begin{table}[H]\centering
+\caption{F1 macro no teste dos modelos dos dois mini-projetos.}\label{tab:comp}
+\footnotesize\input{tab_comp}\end{table}
+
+\smallskip\noindent\textbf{Limitações.} A busca usou uma subamostra de 10.000 exemplos, e os
+melhores valores podem mudar com o treino completo. Alguns hiperparâmetros ficaram na borda
+da grade (400 árvores e \texttt{subsample} 0,7 no XGBoost), e a grade não foi estendida. Foi
+usada uma única divisão treino/teste e uma semente. No CDC, 3.132 linhas têm atributos iguais e
+rótulos diferentes, o que limita o F1 alcançável por qualquer modelo. A diferença de tempo
+foi medida em uma máquina, sem controle de paralelismo entre os métodos.
+
+\section{Reprodutibilidade}
+O código está em \url{https://github.com/cueiR/ia-miniprojetos}, na pasta \texttt{02}. Depois do
+mini-projeto I, \texttt{sh roda.sh} executa as buscas e a análise, e \texttt{tabelas.py}
+gera as tabelas e a figura da curva. As sementes são fixas (42).
+
+\section*{Declaração de uso de inteligência artificial}
+Utilizei o Claude (Anthropic) como apoio na escrita do código e na redação deste
+relatório.
+\end{document}
