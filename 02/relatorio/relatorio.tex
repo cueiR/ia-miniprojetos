@@ -171,4 +171,59 @@ mas indica que o modelo tem folga. No CDC, com treino 0,634 e teste 0,627, o sob
 \caption{Dry Bean: métricas macro no teste, F1 no treino (F1 tr.) e tempo de ajuste final.}\label{tab:bean}
 \footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_bean}}\end{table}
 
+\section{Comparação}
+\begin{figure*}[!t]\centering
+\includegraphics[width=.19\textwidth]{arvore_cdc_balanced.png}
+\includegraphics[width=.19\textwidth]{floresta_cdc_balanced.png}
+\includegraphics[width=.19\textwidth]{xgboost_cdc_True.png}\\
+\includegraphics[width=.23\textwidth]{arvore_bean_None.png}
+\includegraphics[width=.23\textwidth]{floresta_bean_None.png}
+\includegraphics[width=.23\textwidth]{xgboost_bean_True.png}
+\caption{Matrizes de confusão no teste: árvore, floresta e XGBoost (da esquerda para a
+direita), no CDC (acima) e no Dry Bean (abaixo).}\label{fig:conf}\end{figure*}
+
+\textbf{Onde os modelos erram.} Na Figura~\ref{fig:conf}, no CDC, os três modelos erram
+muito mais com falsos positivos do que com falsos negativos, efeito dos pesos balanceados. A
+revocação dos casos de diabetes é 0,78 na árvore, 0,72 na floresta e 0,79 no XGBoost, e a
+precisão nessa classe, 0,30, 0,34 e 0,32. A floresta, então, troca revocação por precisão e tem a maior
+acurácia (0,741), o que sustenta o F1 macro maior. No Dry Bean, o erro é dominado por
+DERMASON e SIRA: na floresta, 55 SIRA previstas como DERMASON e 41 no sentido oposto, e o
+mesmo par lidera na árvore (60 e 55) e no XGBoost (50 e 47). BOMBAY é acertada em todos os casos, e a SIRA tem a menor
+revocação nos três modelos (0,84 a 0,87).
+
+\textbf{Floresta contra XGBoost.} Aplicou-se o teste exato de McNemar aos erros pareados. No CDC,
+a floresta é significativamente melhor que o XGBoost e que a árvore, e o XGBoost é melhor que a
+árvore ($p<0{,}001$ nos três pares). No Dry Bean, floresta e XGBoost não diferem
+($p=0{,}54$), e os dois superam a árvore ($p=0{,}0002$ e $0{,}003$, abaixo do limite de
+0,017 por Bonferroni). No Dry Bean, portanto, a diferença de 0,001 no F1 é ruído. No CDC, a
+diferença de 0,017 é pequena, mas, com 45.895 exemplos de teste, estatisticamente
+detectável.
+
+\smallskip\noindent\textbf{A diferença compensa o custo?} A floresta levou 27,1 s para o ajuste
+final no CDC e o XGBoost, 7,0 s; no Dry Bean, 11,8 s e 6,5 s. No CDC, a floresta ganha 0,017 de F1 e custa
+quatro vezes mais; no Dry Bean, o XGBoost iguala a floresta em metade do tempo. A escolha
+depende, então, do problema. Com poucos dados e classes bem separadas, os dois são equivalentes
+e o mais barato basta. No CDC, em que os rótulos são ruidosos, a floresta foi melhor, possivelmente porque
+o voto de árvores profundas amortece o ruído; este trabalho não testou essa explicação. A árvore única é a mais barata (0,4 s e 0,2 s) e a mais interpretável, mas
+perde 0,034 e 0,012 de F1.
+
+\smallskip\noindent\textbf{Contra o mini-projeto I.} A Tabela~\ref{tab:comp} reúne o F1 de teste
+dos sete modelos. No CDC, a floresta é a melhor de todos (0,644), seguida da SVM gaussiana
+(0,631); a árvore (0,610) fica perto do fim, acima só do $k$-NN. No Dry Bean, SVM, regressão logística, floresta e
+XGBoost ficam entre 0,930 e 0,934, e só a árvore (0,920) e o $k$-NN (0,928) ficam abaixo.
+Nos dois problemas, portanto, o ganho dos métodos de conjunto sobre os modelos do
+mini-projeto I é pequeno ou nulo, em especial nos dados de feijão, em que os atributos já
+separam bem as classes.
+
+\begin{table}[H]\centering
+\caption{F1 macro no teste dos modelos dos dois mini-projetos.}\label{tab:comp}
+\footnotesize\input{tab_comp}\end{table}
+
+\smallskip\noindent\textbf{Limitações.} A busca usou uma subamostra de 10.000 exemplos, e os
+melhores valores podem mudar com o treino completo. Alguns hiperparâmetros ficaram na borda
+da grade (400 árvores e \texttt{subsample} 0,7 no XGBoost), e a grade não foi estendida. Foi
+usada uma única divisão treino/teste e uma semente. No CDC, 3.132 linhas têm atributos iguais e
+rótulos diferentes, o que limita o F1 alcançável por qualquer modelo. A diferença de tempo
+foi medida em uma máquina, sem controle de paralelismo entre os métodos.
+
 \end{document}
