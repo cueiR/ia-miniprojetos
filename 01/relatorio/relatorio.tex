@@ -276,4 +276,23 @@ razoável: desempenho próximo ao melhor e custo muito menor.
 \smallskip\noindent\textbf{Limitações.} Uma única divisão treino/teste; SVM treinada com menos exemplos que
 os demais; $k$ escolhido na subamostra; alguns valores de $C$ no limite da grade.
 
+\section{Implementação em torch}
+A SVM (linear e gaussiana) e a regressão logística foram reimplementadas em torch, com os
+hiperparâmetros já escolhidos pela validação cruzada e os mesmos dados de ajuste. Na SVM,
+resolve-se o problema dual por gradiente projetado acelerado, com passo definido pelo maior
+autovalor da matriz de núcleo. Há duas diferenças em relação ao \texttt{SVC}: o viés entra
+como uma constante somada ao núcleo, e por isso é regularizado; e no Dry Bean usa-se um
+contra todos, em vez de um contra um. A regressão logística minimiza o mesmo objetivo do
+\texttt{scikit-learn}, com o otimizador LBFGS.
+
+A Tabela~\ref{tab:torch} mostra que as duas implementações quase coincidem. A maior
+diferença está na SVM linear do Dry Bean (97,2\% de previsões iguais; F1 de 0,929 contra
+0,933), o que é compatível com a troca da estratégia multiclasse. Nos demais casos, as
+previsões iguais ficam em pelo menos 98,9\%.
+
+\begin{table*}[!t]\centering
+\caption{F1 macro no teste com scikit-learn (skl.) e torch, e fração de previsões
+iguais.}\label{tab:torch}
+\footnotesize\input{tab_torch}\end{table*}
+
 \end{document}
