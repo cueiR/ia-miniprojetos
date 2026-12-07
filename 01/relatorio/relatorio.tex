@@ -60,4 +60,63 @@ cerca de 0,847 de acurácia no teste sem identificar nenhum caso. A SVM linear s
 exatamente isso (F1 macro de 0,459). A acurácia é dominada pela classe majoritária e não
 distingue os tipos de erro.
 
+\section{Máquina de vetores de suporte}
+\subsection{Sobre o método}
+A SVM separa duas classes com um hiperplano $w^\top x+b=0$ e, entre os hiperplanos
+possíveis, procura o de maior margem, ou seja, o mais distante dos exemplos mais próximos
+de cada lado. Como em geral as classes se misturam, a margem suave permite
+erros e os penaliza:
+\[
+\min_{w,b}\ \tfrac12\|w\|^2 + C\sum_i \max\bigl(0,\,1-y_i(w^\top x_i+b)\bigr).
+\]
+Os exemplos sobre a margem, dentro dela ou do lado errado são os vetores de suporte, e só
+eles determinam a fronteira. O parâmetro $C$ define o peso dos erros: quanto maior, mais o
+modelo tenta acertar o treino, com margem mais estreita. Com o núcleo gaussiano (RBF),
+$K(x,x')=\exp(-\gamma\|x-x'\|^2)$, a fronteira deixa de ser linear, e um $\gamma$ maior torna a
+influência de cada exemplo mais local. O método é sensível à escala, pois margem e núcleo
+dependem de distâncias. No treino são ajustados os coeficientes dos vetores de suporte e
+$b$; já $C$, $\gamma$ e o núcleo são escolhidos por validação cruzada. Para mais de duas
+classes, o \texttt{SVC} combina classificadores um contra um.
+
+\subsection{Implementação}
+Foi usado o \texttt{SVC} em um \emph{pipeline} com \texttt{StandardScaler}. A busca testou
+$C\in\{0{,}1;1;10;100\}$ nos dois núcleos e $\gamma\in\{\texttt{scale};0{,}01;0{,}1\}$ no
+RBF, sempre com e sem \texttt{class\_weight="balanced"}. A Tabela~\ref{tab:hiper} mostra os
+hiperparâmetros escolhidos para todos os modelos.
+
+\begin{table}[H]\centering
+\caption{Hiperparâmetros escolhidos e F1 macro médio na validação cruzada (``bal.'': pesos
+balanceados).}\label{tab:hiper}
+\scriptsize\setlength{\tabcolsep}{2pt}\resizebox{\columnwidth}{!}{\input{tab_hiper}}\end{table}
+
+\subsection{Resultados no CDC}
+A Tabela~\ref{tab:svmcdc} compara as quatro variantes. A SVM linear sem pesos prevê todos
+como negativos e repete o classificador trivial: acurácia de 0,847 e F1 macro de 0,459.
+Com pesos balanceados, o F1 sobe para 0,618. No RBF, o balanceamento elevou a revocação
+da classe positiva de 25,6\% para 71,3\%, mas a precisão dessa classe caiu de 35,3\% para
+32,1\% (10.576 falsos positivos). Ou seja, o modelo passa a encontrar a maioria dos casos
+de diabetes, ao custo de muitos alarmes falsos.
+
+O RBF sem pesos, com $C=100$, mostra sobreajuste: F1 de 0,906 no treino e 0,595 no teste.
+O modelo escolhido pela validação cruzada, RBF balanceado com $C=1$, teve queda menor, de
+0,686 para 0,631, e foi o melhor no teste.
+
+\begin{table}[H]\centering
+\caption{CDC: SVM no teste. Médias macro; $^\ast$ escolhido na validação cruzada. F1 tr.:
+F1 na subamostra de treino.}\label{tab:svmcdc}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_svm_cdc}}\end{table}
+
+\subsection{Resultados no Dry Bean}
+No Dry Bean (Tabela~\ref{tab:svmbean}), as quatro variantes ficaram muito próximas, com F1
+entre 0,932 e 0,935. O núcleo linear já separa bem as classes, e o balanceamento quase não
+muda o resultado. O escolhido foi o RBF sem pesos ($C=10$). Os erros se concentram entre
+DERMASON e SIRA (43 e 52 exemplos), que são vizinhas na Figura~\ref{fig:fronteira}. Já
+BOMBAY teve os 104 exemplos corretos e aparece isolada das demais. As matrizes de confusão
+estão na Figura~\ref{fig:painel}.
+
+\begin{table}[H]\centering
+\caption{Dry Bean: SVM no teste. Médias macro; $^\ast$ escolhido na validação
+cruzada.}\label{tab:svmbean}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_svm_bean}}\end{table}
+
 \end{document}
