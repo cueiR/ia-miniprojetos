@@ -290,10 +290,10 @@ diferença está na SVM linear do Dry Bean (97,2\% de previsões iguais; F1 de 0
 0,933), o que é compatível com a troca da estratégia multiclasse. Nos demais casos, as
 previsões iguais ficam em pelo menos 98,9\%.
 
-\begin{table*}[!t]\centering
+\begin{table}[H]\centering
 \caption{F1 macro no teste com scikit-learn (skl.) e torch, e fração de previsões
 iguais.}\label{tab:torch}
-\footnotesize\input{tab_torch}\end{table*}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_torch}}\end{table}
 
 \section{Reprodutibilidade}
 O código está em \url{https://github.com/cueiR/ia-miniprojetos}. Dentro de \texttt{01/},
