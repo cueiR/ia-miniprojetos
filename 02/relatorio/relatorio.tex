@@ -137,4 +137,38 @@ plana.
 \caption{F1 macro da floresta em função do número de árvores, com os demais
 hiperparâmetros fixos nos valores escolhidos.}\label{fig:curva}\end{figure}
 
+\section{XGBoost}
+\subsection{Sobre o método}
+O XGBoost é uma implementação eficiente de \emph{gradient boosting} sobre árvores. As árvores
+são construídas em sequência: cada nova árvore, rasa, ajusta o gradiente da perda do conjunto
+atual (para a perda logística, o resíduo ponderado), e sua contribuição entra multiplicada
+pela taxa de aprendizado $\eta$. A função objetivo inclui regularização sobre o número de folhas
+e o tamanho dos pesos, e há amostragem de exemplos (\texttt{subsample}) e de atributos.
+
+A diferença essencial para a floresta está na forma de combinar as árvores. A floresta
+treina árvores profundas e independentes, e reduz a \emph{variância} pela média. O \emph{boosting}
+treina árvores rasas e dependentes, em que cada uma corrige os erros das anteriores, e reduz
+principalmente o \emph{viés}. Por isso o número de árvores importa mais e, em excesso, pode
+causar sobreajuste, o que não ocorre na floresta.
+
+\subsection{Implementação}
+Foi usado o \texttt{XGBClassifier} com \texttt{RandomizedSearchCV} (30 combinações) sobre
+\texttt{n\_estimators} $\in\{100,200,400\}$, \texttt{learning\_rate} $\in\{0{,}01;0{,}05;0{,}1;0{,}3\}$,
+\texttt{max\_depth} $\in\{3,5,7\}$, \texttt{subsample} $\in\{0{,}7;1\}$ e pesos de classe
+(Tabela~\ref{tab:hiper}). Os rótulos de texto do Dry Bean são codificados internamente.
+
+\subsection{Resultados}
+O F1 no teste é 0,627 no CDC e 0,931 no Dry Bean. No CDC, o XGBoost fica 0,017 abaixo da
+floresta. No Dry Bean, a diferença é de 0,001. O F1 de treino do XGBoost no Dry Bean é
+1,000, contra 0,931 no teste, a maior diferença entre os modelos escolhidos; ela não prejudicou o teste,
+mas indica que o modelo tem folga. No CDC, com treino 0,634 e teste 0,627, o sobreajuste
+é pequeno.
+
+\begin{table}[H]\centering
+\caption{CDC: métricas macro no teste, F1 no treino (F1 tr.) e tempo de ajuste final.}\label{tab:cdc}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_cdc}}\end{table}
+\begin{table}[H]\centering
+\caption{Dry Bean: métricas macro no teste, F1 no treino (F1 tr.) e tempo de ajuste final.}\label{tab:bean}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_bean}}\end{table}
+
 \end{document}
