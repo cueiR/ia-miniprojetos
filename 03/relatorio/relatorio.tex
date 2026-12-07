@@ -47,4 +47,71 @@ bastante variação de traço e inclinação.
 macro sobre as 10 classes) e a matriz de confusão, sempre no teste. O teste só foi usado
 depois de escolhidos o modelo e os hiperparâmetros, pela perda de validação.
 
+\section{MLP com softmax}
+\subsection{Sobre o método}
+Uma rede de alimentação direta (\emph{feed-forward}) é uma sequência de camadas lineares
+$\mathbf{h}=\mathbf{W}\mathbf{x}+\mathbf{b}$ intercaladas por funções de ativação não
+lineares. Sem a não linearidade, a composição de camadas seria equivalente a uma só camada
+linear. Aqui a ativação é a ReLU, $\max(0,z)$. A camada de saída tem uma unidade por classe,
+com escores $z_k$, e o softmax os transforma em probabilidades,
+$p_k=e^{z_k}/\sum_j e^{z_j}$, que somam 1 e têm a mesma ordem dos escores. O treino minimiza
+a entropia cruzada, $-\log p_y$ da classe correta, por descida do gradiente estocástica (SGD),
+com o gradiente obtido por retropropagação.
+
+O MLP recebe um vetor, e por isso a imagem $28\times28$ é achatada em 784 valores. Nesse
+processo, a vizinhança entre pixels se perde: o pixel de cima e o de baixo do mesmo traço
+passam a ser entradas sem relação especial, e a rede precisa aprender, a partir dos dados, o
+que a imagem já continha. A rede também é sensível à posição: o mesmo traço deslocado por
+alguns pixels ativa entradas completamente diferentes. Se os 784 pixels fossem embaralhados
+por uma mesma permutação em todas as imagens, o desempenho esperado do MLP seria o mesmo, o
+que mostra que ele não usa a estrutura espacial.
+
+\subsection{Implementação}
+O MLP foi implementado com \texttt{torch.nn}: achatamento, camadas lineares com ReLU e uma
+camada final de 10 unidades. A \texttt{CrossEntropyLoss} do PyTorch aplica o softmax
+internamente, então a rede devolve os escores, e a classe prevista (o \texttt{argmax}) é a
+mesma. O otimizador é o SGD com momento 0,9, lote de 64, 15 épocas e semente 42, com o modo
+determinístico do PyTorch ligado. Em cada época mede-se a perda de validação, e ao final fica
+o modelo da época com menor perda.
+
+O número de camadas ocultas e de unidades é hiperparâmetro: testaram-se 128, 256, 256--128 e
+512--256--128 unidades, combinadas com taxas de aprendizado de 0,1, 0,01 e 0,005
+(Tabela~\ref{tab:busca}). A arquitetura escolhida foi a de uma camada oculta de 256 unidades,
+com taxa 0,01 (perda de validação 0,0657). Com 0,1 a perda de validação ficou acima de 0,13
+em todas as arquiteturas. Entre 0,01 e 0,005, as diferenças são pequenas. As redes mais
+profundas e maiores (0,0715 a 0,0721) não superaram a de uma camada, que além de ter a menor
+perda é mais simples. A diferença entre as arquiteturas é pequena e foi medida com uma única semente, então a escolha
+entre elas não é conclusiva.
+
+\begin{table}[H]\centering
+\caption{Perda de validação por modelo e taxa de aprendizado (em negrito, a menor de cada
+tipo). Para o MLP, 0,05 não foi testada.}\label{tab:busca}
+\footnotesize\input{tab_busca}\end{table}
+
+\subsection{Experimento}
+A Figura~\ref{fig:perda} mostra a perda por época. No MLP, a perda de treino cai até
+0,005 na época 15, enquanto a de validação passa pelo mínimo (0,0657) na época 10 e depois
+oscila entre 0,066 e 0,073. A distância entre as curvas indica sobreajuste moderado, e a
+retenção da melhor época evita que ele piore o resultado. No teste (Tabela~\ref{tab:teste}), a
+acurácia é 0,9794, com F1 macro de 0,9792 e 206 erros.
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=.8\textwidth]{perda_painel.png}
+\caption{Perda por época nos conjuntos de treino e de validação, no MLP e na CNN
+escolhidos.}\label{fig:perda}\end{figure*}
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=.8\textwidth]{matriz_painel.png}
+\caption{Matrizes de confusão no teste (cor em escala logarítmica; linhas: dígito
+verdadeiro).}\label{fig:matriz}\end{figure*}
+
+\smallskip\noindent\textbf{Quais dígitos são mais confundidos?} A Figura~\ref{fig:matriz} traz as
+matrizes. Os pares mais frequentes no MLP são 4 previsto como 9 (12 vezes), 7 como 2, 5 como 3 e
+3 como 5 (9 vezes cada), 9 como 4 (8) e 2 como 8 (7). As menores revocações são do 9 (0,974), do
+3 (0,974) e do 6 (0,975). Os pares compartilham traços: um 4 com o topo fechado se parece com
+um 9, o 3 e o 5 têm a mesma curva inferior, e um 7 com barra transversal ou um 2 com laço
+pequeno se aproximam. Como o MLP vê pixels isolados, pequenas variações de traço e posição
+bastam para trocar a classe nesses casos. Essa é uma interpretação dos pares, e não foi
+testada.
+
 \end{document}
