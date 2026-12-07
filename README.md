@@ -32,15 +32,11 @@ Para compilar um relatório: `cd 01/relatorio && pdflatex relatorio.tex` (duas v
 
 ## Sobre o histórico de commits
 
-Os commits foram organizados depois de o código estar pronto, em passos pequenos e
-temáticos (um módulo, os resultados de um método, uma seção do relatório). O desenvolvimento
-real foi iterativo, com ajustes de grade, protocolo e texto que não aparecem como commits
-separados. A data de cada commit é a da última modificação dos arquivos que ele inclui
-(3 a 6 de dezembro de 2026), e não a de quando o commit foi criado; por isso, versões
-intermediárias dos arquivos (por exemplo, o relatório seção por seção) são reconstruídas e
-não existiram como tais. Cada commit traz só o conjunto de arquivos descrito na mensagem,
-mas não foi testado isoladamente. Alguns commits de resultados (tabelas, figuras) são
-maiores porque são arquivos gerados pelo código.
+Não usei controle de versão durante o desenvolvimento, entre 3 e 7 de dezembro de 2026.
+Os commits foram montados depois, a partir dos arquivos finais, separados por tema para
+facilitar a leitura. As datas são as da última modificação de cada arquivo, e as versões
+intermediárias não existiram como aparecem. Os commits posteriores à publicação são o
+registro real das alterações.
 
 ## Uso de inteligência artificial
 
