@@ -1,0 +1,5 @@
+dados,metodo,grupo,escolhido,parte,f1_cv,acuracia,precisao,revocacao,f1,t_treino_s,params
+cdc,knn,,True,treino,0.5797783950928065,0.8937,0.8218767814874657,0.7246933519383726,0.7599030125621771,0.21054673194885254,"{'knn__n_neighbors': 3, 'knn__weights': 'uniform'}"
+cdc,knn,,True,teste,0.5797783950928065,0.8191524131168972,0.6174372005836377,0.5833437601297998,0.5940747878029933,0.21054673194885254,"{'knn__n_neighbors': 3, 'knn__weights': 'uniform'}"
+bean,knn,,True,treino,0.9376074952092285,1.0,1.0,1.0,1.0,0.021964311599731445,"{'knn__n_neighbors': 15, 'knn__weights': 'distance'}"
+bean,knn,,True,teste,0.9376074952092285,0.9154669619785899,0.9301987253121007,0.9265401715020197,0.9279215271804159,0.021964311599731445,"{'knn__n_neighbors': 15, 'knn__weights': 'distance'}"

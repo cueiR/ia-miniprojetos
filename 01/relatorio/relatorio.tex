@@ -1,0 +1,306 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,graphicx,url,float}
+\graphicspath{{../resultados/}}
+
+\title{Mini-projeto: classificação com métodos tradicionais I\\
+{\large SVM, regressão logística e $k$-NN em dados de diabetes (CDC) e de grãos de feijão}}
+\author{\IEEEauthorblockN{Rafael Magalhães Coelho}
+\IEEEauthorblockA{Matrícula 12613EMC008}}
+
+\begin{document}
+\setlength{\emergencystretch}{3em}
+\maketitle
+
+\begin{abstract}
+Este trabalho avalia SVM (linear e gaussiana), regressão logística e $k$ vizinhos mais
+próximos ($k$-NN) em um problema binário desbalanceado (diabetes, CDC) e em um problema de
+sete classes (Dry Bean). A escolha de hiperparâmetros usou apenas o treino. No CDC, a SVM
+gaussiana e a regressão logística empatam na prática (F1 macro de 0,631 e 0,628); no Dry
+Bean, os métodos ficam entre 0,928 e 0,934. Código: \url{https://github.com/cueiR/ia-miniprojetos}.
+\end{abstract}
+
+\section{Dados e métricas de avaliação}
+\subsection{CDC Diabetes Health Indicators}
+O CDC Diabetes Health Indicators (OpenML, conjunto 46841) reúne 253.680 respostas de um inquérito de
+saúde, com 21 atributos e o alvo \texttt{Diabetes\_binary}. A remoção de duplicadas deixou
+229.474 linhas (15,3\% positivas, antes 13,9\%). Dos atributos, 14 são binários e 7
+numéricos ou ordinais. A Tabela~\ref{tab:cdc} apresenta algumas informações relevantes: 80\%
+dos valores de BMI ficam entre 22 e 37, mas o máximo chega a 98. Em média, quem tem
+diabetes apresenta BMI maior (32,0 contra 28,1), mais idade e pior saúde geral declarada
+(GenHlth, em que 5 é a pior).
+
+\begin{table}[H]\centering\caption{CDC: estatísticas de atributos selecionados.}\label{tab:cdc}
+\scriptsize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_cdc}}\end{table}
+
+\subsection{Dry Bean}
+O Dry Bean (UCI Machine Learning Repository) descreve 13.611 grãos por 16 medidas de forma extraídas de imagens,
+em sete variedades. A remoção de duplicadas deixou 13.543 linhas (de 3,9\% BOMBAY a 26,2\%
+DERMASON). A Tabela~\ref{tab:bean} apresenta algumas informações relevantes: a área tem
+mediana (44.580) bem abaixo da média (53.048), o que indica cauda à direita. BOMBAY, a
+classe mais rara, tem área mediana de 171.494, mais que o dobro de qualquer outra
+variedade. As escalas muito diferentes entre atributos justificam a padronização.
+
+\begin{table}[H]\centering\caption{Dry Bean: estatísticas de atributos selecionados.}\label{tab:bean}
+\scriptsize\setlength{\tabcolsep}{2pt}\resizebox{\columnwidth}{!}{\input{tab_bean}}\end{table}
+
+\subsection{Protocolo e métricas}
+Divisão estratificada 80/20 (semente 42). A validação cruzada
+estratificada com 5 partições, com F1 macro como critério, usou uma subamostra de 10\,000
+exemplos do treino. A padronização fica dentro do \emph{pipeline}, ajustada em cada
+partição. A SVM é treinada nessa subamostra, pois seu custo cresce rápido com
+o número de exemplos; os demais modelos usam todo o treino. SVM e regressão logística foram
+testadas com e sem pesos balanceados. Reportam-se acurácia, precisão, revocação e F1
+(médias macro) e matrizes de confusão.
+
+\smallskip\noindent\textbf{Por que não usar só a acurácia.} No CDC, responder sempre ``sem diabetes'' dá
+cerca de 0,847 de acurácia no teste sem identificar nenhum caso. A SVM linear sem pesos fez
+exatamente isso (F1 macro de 0,459). A acurácia é dominada pela classe majoritária e não
+distingue os tipos de erro.
+
+\section{Máquina de vetores de suporte}
+\subsection{Sobre o método}
+A SVM separa duas classes com um hiperplano $w^\top x+b=0$ e, entre os hiperplanos
+possíveis, procura o de maior margem, ou seja, o mais distante dos exemplos mais próximos
+de cada lado. Como em geral as classes se misturam, a margem suave permite
+erros e os penaliza:
+\[
+\min_{w,b}\ \tfrac12\|w\|^2 + C\sum_i \max\bigl(0,\,1-y_i(w^\top x_i+b)\bigr).
+\]
+Os exemplos sobre a margem, dentro dela ou do lado errado são os vetores de suporte, e só
+eles determinam a fronteira. O parâmetro $C$ define o peso dos erros: quanto maior, mais o
+modelo tenta acertar o treino, com margem mais estreita. Com o núcleo gaussiano (RBF),
+$K(x,x')=\exp(-\gamma\|x-x'\|^2)$, a fronteira deixa de ser linear, e um $\gamma$ maior torna a
+influência de cada exemplo mais local. O método é sensível à escala, pois margem e núcleo
+dependem de distâncias. No treino são ajustados os coeficientes dos vetores de suporte e
+$b$; já $C$, $\gamma$ e o núcleo são escolhidos por validação cruzada. Para mais de duas
+classes, o \texttt{SVC} combina classificadores um contra um.
+
+\subsection{Implementação}
+Foi usado o \texttt{SVC} em um \emph{pipeline} com \texttt{StandardScaler}. A busca testou
+$C\in\{0{,}1;1;10;100\}$ nos dois núcleos e $\gamma\in\{\texttt{scale};0{,}01;0{,}1\}$ no
+RBF, sempre com e sem \texttt{class\_weight="balanced"}. A Tabela~\ref{tab:hiper} mostra os
+hiperparâmetros escolhidos para todos os modelos.
+
+\begin{table}[H]\centering
+\caption{Hiperparâmetros escolhidos e F1 macro médio na validação cruzada (``bal.'': pesos
+balanceados).}\label{tab:hiper}
+\scriptsize\setlength{\tabcolsep}{2pt}\resizebox{\columnwidth}{!}{\input{tab_hiper}}\end{table}
+
+\subsection{Resultados no CDC}
+A Tabela~\ref{tab:svmcdc} compara as quatro variantes. A SVM linear sem pesos prevê todos
+como negativos e repete o classificador trivial: acurácia de 0,847 e F1 macro de 0,459.
+Com pesos balanceados, o F1 sobe para 0,618. No RBF, o balanceamento elevou a revocação
+da classe positiva de 25,6\% para 71,3\%, mas a precisão dessa classe caiu de 35,3\% para
+32,1\% (10.576 falsos positivos). Ou seja, o modelo passa a encontrar a maioria dos casos
+de diabetes, ao custo de muitos alarmes falsos.
+
+O RBF sem pesos, com $C=100$, mostra sobreajuste: F1 de 0,906 no treino e 0,595 no teste.
+O modelo escolhido pela validação cruzada, RBF balanceado com $C=1$, teve queda menor, de
+0,686 para 0,631, e foi o melhor no teste.
+
+\begin{table}[H]\centering
+\caption{CDC: SVM no teste. Médias macro; $^\ast$ escolhido na validação cruzada. F1 tr.:
+F1 na subamostra de treino.}\label{tab:svmcdc}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_svm_cdc}}\end{table}
+
+\subsection{Resultados no Dry Bean}
+No Dry Bean (Tabela~\ref{tab:svmbean}), as quatro variantes ficaram muito próximas, com F1
+entre 0,932 e 0,935. O núcleo linear já separa bem as classes, e o balanceamento quase não
+muda o resultado. O escolhido foi o RBF sem pesos ($C=10$). Os erros se concentram entre
+DERMASON e SIRA (43 e 52 exemplos), que são vizinhas na Figura~\ref{fig:fronteira}. Já
+BOMBAY teve os 104 exemplos corretos e aparece isolada das demais. As matrizes de confusão
+estão na Figura~\ref{fig:painel}.
+
+\begin{table}[H]\centering
+\caption{Dry Bean: SVM no teste. Médias macro; $^\ast$ escolhido na validação
+cruzada.}\label{tab:svmbean}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_svm_bean}}\end{table}
+
+\section{Regressão logística}
+\subsection{Sobre o método}
+Apesar do nome, a regressão logística é um classificador. Ela combina os atributos
+linearmente e passa o resultado pela função sigmoide, que o transforma em probabilidade:
+\[
+P(y=1\mid x)=\sigma(w^\top x+b),\qquad \sigma(z)=\frac{1}{1+e^{-z}} .
+\]
+Os valores de $w$ e $b$ são ajustados no treino minimizando a entropia cruzada, aqui com
+regularização $L_2$:
+\[
+\begin{split}
+-\sum_i&\bigl[y_i\log p_i+(1-y_i)\log(1-p_i)\bigr]\\
+&+\frac{1}{2C}\|w\|^2 .
+\end{split}
+\]
+Essa perda cresce muito quando o modelo dá alta probabilidade à classe errada. Um $C$
+menor aumenta o peso da regularização. Com $K$ classes, usa-se o softmax, que transforma
+um escore $z_k$ por classe em probabilidades que somam 1:
+\[
+p_k=\frac{e^{z_k/T}}{\sum_j e^{z_j/T}} .
+\]
+Com $K=2$, ele se reduz à sigmoide da diferença entre os dois escores. A temperatura $T$
+controla quão concentrada é a distribuição: com $T$ próximo de zero, quase toda a
+probabilidade vai para o maior escore; com $T$ grande, as classes ficam quase
+equiprováveis. A classe escolhida não muda. A implementação usada não expõe $T$.
+
+\subsection{Implementação}
+Foi usada a \texttt{LogisticRegression} em um \emph{pipeline} com
+\texttt{StandardScaler}. A busca testou $C\in\{0{,}01;0{,}1;1;10;100\}$, com e sem
+\texttt{class\_weight="balanced"}, e o modelo final foi ajustado no treino completo. Os
+hiperparâmetros escolhidos estão na Tabela~\ref{tab:hiper}.
+
+\subsection{Resultados no CDC}
+Sem pesos, o modelo tem a maior acurácia (0,851), pouco acima do classificador trivial, e
+encontra só 15,4\% dos casos de diabetes (Tabela~\ref{tab:logcdc}). Com pesos balanceados,
+a revocação da classe positiva sobe para 75,9\%, a precisão cai de 54,0\% para 31,8\% e o
+F1 macro passa de 0,578 para 0,628. Foi esta a versão escolhida ($C=0{,}01$). Os valores de
+treino e teste quase coincidem, sem sinal de sobreajuste.
+
+\begin{table}[H]\centering
+\caption{CDC: regressão logística no teste. Médias macro; $^\ast$ escolhido na validação
+cruzada.}\label{tab:logcdc}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_log_cdc}}\end{table}
+
+\subsection{Resultados no Dry Bean}
+No Dry Bean (Tabela~\ref{tab:logbean}), as duas versões são quase iguais, e a sem pesos foi
+a escolhida, com F1 de 0,930. As classes são menos desbalanceadas e bem separáveis, então
+o balanceamento tem pouco a corrigir. Como na SVM, a principal confusão é entre SIRA e
+DERMASON (54 e 43 exemplos). O $C$ escolhido (100) está no limite superior da grade.
+
+\begin{table}[H]\centering
+\caption{Dry Bean: regressão logística no teste. Médias macro; $^\ast$ escolhido na
+validação cruzada.}\label{tab:logbean}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_log_bean}}\end{table}
+
+Além do desempenho próximo ao da SVM, o custo é muito menor: no CDC, a busca levou
+segundos, contra cerca de 7 horas.
+
+\section{$k$ vizinhos mais próximos}
+\subsection{Sobre o método}
+Para classificar um ponto novo, o $k$-NN calcula a distância dele a todos os exemplos de
+treino, separa os $k$ mais próximos e atribui a classe mais frequente entre eles.
+Não existe fase de treino no sentido de ajustar parâmetros: o modelo apenas guarda os dados,
+e todo o custo (distâncias, em força bruta proporcional ao número de exemplos vezes o de
+atributos, e memória) passa para a predição. Atributos com maior amplitude dominam a
+distância, por isso a padronização é necessária. Em muitas dimensões, as distâncias entre
+pares de pontos ficam parecidas e o vizinho mais próximo deixa de ser muito mais próximo
+que os outros. É a maldição da dimensionalidade: a vizinhança perde informação, e seria
+preciso muito mais dados para compensar.
+
+\subsection{Implementação}
+Foi usado o \texttt{KNeighborsClassifier} em um \emph{pipeline} com \texttt{StandardScaler},
+com $k\in\{1,3,5,7,11,15,21,31,51\}$ e voto uniforme ou ponderado pela distância. O método
+não tem opção de pesos por classe. A busca usou a subamostra de 10.000 exemplos, e o modelo
+final foi armazenado com o treino completo. Foram escolhidos $k=3$ com voto uniforme no CDC
+e $k=15$ com voto por distância no Dry Bean (Tabela~\ref{tab:hiper}). As métricas de treino
+do CDC usam 20.000 exemplos.
+
+\subsection{Resultados no CDC}
+No CDC, o F1 de validação cai de 0,58 com $k$ pequeno para 0,49 com $k=51$
+(Tabela~\ref{tab:k}). Sem pesos de classe, quanto maior a vizinhança, mais a classe
+majoritária vence a votação, e a minoria deixa de ser encontrada. O modelo escolhido
+($k=3$) tem a maior acurácia entre os métodos (0,819), mas recupera só 24,4\% dos casos de
+diabetes, com precisão de 36,4\% nessa classe (Tabela~\ref{tab:knncdc}). O F1 cai de 0,760
+no treino para 0,594 no teste, pois cada exemplo de treino é vizinho de si mesmo.
+
+\begin{table}[H]\centering
+\caption{F1 macro de validação por $k$ (melhor tipo de voto).}\label{tab:k}
+\footnotesize\input{tab_k}\end{table}
+\begin{table}[H]\centering
+\caption{CDC: $k$-NN no teste. Médias macro.}\label{tab:knncdc}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_knn_cdc}}\end{table}
+
+\subsection{Resultados no Dry Bean}
+No Dry Bean, o F1 de validação sobe até $k\approx15$ e depois se mantém (0,935 com
+$k=51$). Com $k=1$, é 0,918, mais sensível a ruído. O F1 de teste é 0,928 (Tabela~\ref{tab:knnbean}), o
+menor entre os três métodos, mas a diferença é pequena. O F1 de treino de 1,000 é esperado
+no voto por distância: o próprio ponto está entre os vizinhos, com distância zero. Os erros
+se concentram entre DERMASON e SIRA (54 e 45 exemplos), e BOMBAY foi totalmente acertada.
+
+\begin{table}[H]\centering
+\caption{Dry Bean: $k$-NN no teste. Médias macro.}\label{tab:knnbean}
+\footnotesize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_knn_bean}}\end{table}
+
+\subsection{Regiões de fronteira}
+A Figura~\ref{fig:fronteira} mostra os três modelos reajustados em duas componentes
+principais. No Dry Bean (82\% da variância), BOMBAY fica isolada e DERMASON e SIRA são
+adjacentes. No CDC (24\%), as classes se sobrepõem muito, e a região do $k$-NN fica
+fragmentada, sinal de alta variância; a figura é apenas ilustrativa.
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=.7\textwidth]{fronteira_cdc.png}
+\includegraphics[width=.7\textwidth]{fronteira_bean.png}
+\caption{Regiões de decisão em duas componentes principais: CDC (acima; azul sem diabetes,
+laranja com diabetes) e Dry Bean (abaixo).}\label{fig:fronteira}\end{figure*}
+
+\section{Comparação}
+\begin{table*}[!t]\centering
+\caption{Métricas macro no teste e F1 no treino (F1 tr.).}\label{tab:teste}
+\footnotesize\input{tab_teste}\end{table*}
+A Figura~\ref{fig:painel} e a Tabela~\ref{tab:teste} reúnem os resultados. Pelo F1 de
+teste, a SVM gaussiana é a primeira nos dois conjuntos, por margem pequena; pela
+validação cruzada, no CDC, a regressão logística fica ligeiramente à frente.
+\begin{figure*}[!t]\centering
+\includegraphics[width=.22\textwidth]{comparacao_f1.png}\\
+\includegraphics[width=.19\textwidth]{svm_cdc_rbf_balanced.png}
+\includegraphics[width=.19\textwidth]{logistica_cdc_balanced.png}
+\includegraphics[width=.19\textwidth]{knn_cdc_.png}\\
+\includegraphics[width=.23\textwidth]{svm_bean_rbf_None.png}
+\includegraphics[width=.23\textwidth]{logistica_bean_None.png}
+\includegraphics[width=.23\textwidth]{knn_bean_.png}
+\caption{F1 macro no teste e matrizes de confusão: SVM gaussiana, regressão logística e
+$k$-NN (da esquerda para a direita), no CDC e no Dry Bean.}\label{fig:painel}\end{figure*}
+
+\smallskip\noindent\textbf{A diferença é significativa?} Aplicou-se o teste exato de
+McNemar aos erros pareados (Tabela~\ref{tab:mcnemar}), com limite de 0,017
+(Bonferroni, três pares por conjunto).
+\begin{table}[H]\centering
+\caption{Valores de $p$ do teste de McNemar.}\label{tab:mcnemar}\footnotesize
+\begin{tabular}{lrr}
+\hline
+Par & CDC & Dry Bean\\
+\hline
+SVM RBF $\times$ reg. logística & $<0{,}001$ & 0,30\\
+SVM RBF $\times$ $k$-NN & $<0{,}001$ & 0,047\\
+Reg. logística $\times$ $k$-NN & $<0{,}001$ & 0,37\\
+\hline
+\end{tabular}
+\end{table}
+No CDC, o teste tem 45\,895 exemplos e detecta diferenças pequenas: SVM e regressão
+logística diferem em acertos, mas só 0,003 em F1. Além disso, o teste compara acertos, não
+F1. No Dry Bean, nenhum par passa o limite corrigido. A regressão logística é uma escolha
+razoável: desempenho próximo ao melhor e custo muito menor.
+
+\smallskip\noindent\textbf{Limitações.} Uma única divisão treino/teste; SVM treinada com menos exemplos que
+os demais; $k$ escolhido na subamostra; alguns valores de $C$ no limite da grade.
+
+\section{Implementação em torch}
+A SVM (linear e gaussiana) e a regressão logística foram reimplementadas em torch, com os
+hiperparâmetros já escolhidos pela validação cruzada e os mesmos dados de ajuste. Na SVM,
+resolve-se o problema dual por gradiente projetado acelerado, com passo definido pelo maior
+autovalor da matriz de núcleo. Há duas diferenças em relação ao \texttt{SVC}: o viés entra
+como uma constante somada ao núcleo, e por isso é regularizado; e no Dry Bean usa-se um
+contra todos, em vez de um contra um. A regressão logística minimiza o mesmo objetivo do
+\texttt{scikit-learn}, com o otimizador LBFGS.
+
+A Tabela~\ref{tab:torch} mostra que as duas implementações quase coincidem. A maior
+diferença está na SVM linear do Dry Bean (97,2\% de previsões iguais; F1 de 0,929 contra
+0,933), o que é compatível com a troca da estratégia multiclasse. Nos demais casos, as
+previsões iguais ficam em pelo menos 98,9\%.
+
+\begin{table*}[!t]\centering
+\caption{F1 macro no teste com scikit-learn (skl.) e torch, e fração de previsões
+iguais.}\label{tab:torch}
+\footnotesize\input{tab_torch}\end{table*}
+
+\section{Reprodutibilidade}
+O código está em \url{https://github.com/cueiR/ia-miniprojetos}. Dentro de \texttt{01/},
+\texttt{sh roda.sh} executa os experimentos, \texttt{torch\_modelos.py} a versão em torch (usa GPU, se houver)
+e \texttt{tabelas.py} gera as tabelas.
+
+\section*{Declaração de uso de inteligência artificial}
+Utilizei o Claude (Anthropic) como apoio na escrita do código e na redação deste
+relatório.
+\end{document}
