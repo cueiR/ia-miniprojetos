@@ -197,4 +197,11 @@ todas as posições, e o número de operações por imagem não acompanha o de p
 tempos são da GPU usada: nas cinco execuções variaram pouco (41,5~s e 75,8~s em média), mas em
 outras execuções o MLP chegou a levar 11~s, então valem como ordem de grandeza.
 
+\section{Considerações finais}
+No MNIST, a estrutura espacial importa: uma rede pequena que a explora supera um MLP com mais
+parâmetros, e a revocação melhora em todas as classes. Como
+limitações, a busca foi pequena (12 configurações do MLP e 4 da CNN, com uma semente cada; só os modelos escolhidos foram repetidos com cinco sementes) e
+manteve fixos o momento, o tamanho do lote e o número de épocas, sem \emph{data augmentation}. A classificação de texturas, mencionada na apresentação do enunciado,
+não foi feita, pois nenhuma seção a especifica.
+
 \end{document}
