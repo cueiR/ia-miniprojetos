@@ -114,4 +114,87 @@ pequeno se aproximam. Como o MLP vê pixels isolados, pequenas variações de tr
 bastam para trocar a classe nesses casos. Essa é uma interpretação dos pares, e não foi
 testada.
 
+\section{Redes convolucionais}
+\subsection{Sobre o método}
+A convolução desliza um filtro pequeno (aqui $5\times5$) sobre a imagem e, em cada posição,
+calcula a soma dos produtos entre o filtro e a região coberta, mais um viés. O resultado é um
+mapa de ativação que indica onde o padrão do filtro aparece. Cada camada usa vários filtros,
+um mapa por filtro. Os filtros são aprendidos por retropropagação.
+
+O \textbf{compartilhamento de pesos} significa que o mesmo filtro é aplicado em todas as
+posições. Isso reduz muito o número de parâmetros em relação a uma camada totalmente
+conectada (um filtro $5\times5$ tem 26 parâmetros, e não um por pixel) e faz a camada
+detectar um padrão onde quer que ele ocorra: um deslocamento da entrada desloca o mapa de
+ativação. O \emph{pooling} (aqui, máximo em janelas $2\times2$) reduz a resolução pela metade
+e guarda o valor mais forte de cada janela. Ele não tem parâmetros, diminui o custo das
+camadas seguintes e torna a representação tolerante a pequenos deslocamentos. Camadas de
+convolução e pooling, aplicadas em sequência, passam de bordas e traços a partes maiores dos
+dígitos.
+
+\subsection{Implementação}
+A rede segue a LeNet: convolução $5\times5$ com 6 filtros (com preenchimento 2, mantendo
+$28\times28$), ReLU, pooling $2\times2$ ($14\times14$), convolução $5\times5$ com 16 filtros
+($10\times10$), ReLU, pooling ($5\times5$), achatamento (400 valores) e camadas lineares de 120,
+84 e 10 unidades, com ReLU entre elas. São 61.706 parâmetros. O treino é o mesmo do MLP (SGD
+com momento 0,9, lote de 64, 15 épocas). Testaram-se as taxas 0,1, 0,05, 0,01 e 0,005
+(Tabela~\ref{tab:busca}), e a melhor foi 0,01, com perda de validação 0,0401. A CNN foi a mais
+sensível à taxa: com 0,1 a perda de validação ficou em 0,351, quase nove vezes a de 0,01, o que
+não foi investigado.
+
+A Tabela~\ref{tab:params} mostra onde estão os parâmetros. As duas camadas convolucionais
+somam 2.572 (4,2\%), e a primeira camada linear da LeNet concentra 78,0\%; no MLP, a primeira
+camada tem 98,7\%. A economia da CNN vem de a convolução reaproveitar poucos pesos em toda a
+imagem, enquanto a primeira camada do MLP liga cada um dos 784 pixels a cada unidade oculta.
+
+\begin{table}[H]\centering
+\caption{Parâmetros por camada (convolução ou linear) na LeNet e no MLP escolhido.}\label{tab:params}
+\footnotesize\input{tab_params}\end{table}
+
+\subsection{Experimento}
+Na Figura~\ref{fig:perda}, a perda de validação da CNN chega ao mínimo (0,0401) na época 4 e
+depois oscila entre 0,043 e 0,058 (0,049 na última época), enquanto a de treino chega a 0,005. O sobreajuste é mais visível
+que no MLP, e a retenção da melhor época importa mais. No teste, a CNN tem acurácia de 0,9890,
+F1 macro de 0,9889 e 110 erros (Tabela~\ref{tab:teste}). Os pares mais confundidos são 7 previsto como 2
+(8 vezes) e 5 como 3 (7), seguidos de 9 como 4, 8 como 9, 8 como 3 e 6 como 4 (5 cada). As menores
+revocações são do 8 (0,980), do 5 e do 6 (0,983), todas acima da pior revocação do MLP (0,974).
+
+\begin{table}[H]\centering
+\caption{Métricas macro no teste, parâmetros, tempo de treino da configuração escolhida e
+número de erros em 10.000 imagens.}\label{tab:teste}
+\footnotesize\setlength{\tabcolsep}{2.5pt}\resizebox{\columnwidth}{!}{\input{tab_teste}}\end{table}
+
+\begin{table}[H]\centering
+\caption{Média e desvio padrão em cinco sementes (42 a 46), com os hiperparâmetros escolhidos.
+O desvio padrão do tempo é inferior a 0,5~s.}\label{tab:sementes}
+\footnotesize\setlength{\tabcolsep}{2.5pt}\resizebox{\columnwidth}{!}{\input{tab_sementes}}\end{table}
+
+\smallskip\noindent\textbf{Onde a CNN erra menos.} A Tabela~\ref{tab:erros} separa os erros pelo
+dígito verdadeiro. Os erros dos dígitos 2, 3 e 4 caem de 22--26 para 5--7, e os dos dígitos de 5 a 8
+melhoram menos (o 8 passa de 22 para 20, o 5 de 20 para 15, o 6 de 24 para 16 e o 7 de 22 para 15). Alguns pares
+desaparecem ou diminuem muito: 4 previsto como 9 cai de 12 para 2, 3 como 5 de 9 para 2 e
+2 como 8 de 7 para 0. Outros não melhoram (7 como 2 passa de 9 para 8) ou pioram: 8 como 3 vai
+de 2 para 5 e 8 como 9, de 4 para 5, com contagens pequenas.
+
+\begin{table}[H]\centering
+\caption{Erros no teste por dígito verdadeiro (10.000 imagens).}\label{tab:erros}
+\footnotesize\setlength{\tabcolsep}{2pt}\resizebox{\columnwidth}{!}{\input{tab_erros}}\end{table}
+
+\smallskip\noindent\textbf{CNN contra MLP.} A CNN tem F1 macro 0,010 maior e quase metade dos
+erros (110 contra 206). O teste exato de McNemar nos erros pareados mostra que só o MLP
+acertou 40 imagens, e só a CNN, 136 ($p\approx2\times10^{-13}$), então a diferença não é
+acaso de amostragem do teste. Os dois modelos acertaram juntos 9.754 imagens, erraram juntos 70, e
+os 176 casos restantes dividem-se entre os 136 só da CNN e os 40 só do MLP. Os intervalos de
+confiança de Wilson de 95\% para a acurácia são $[0{,}976;\,0{,}982]$ no MLP e $[0{,}987;\,0{,}991]$
+na CNN, e não se sobrepõem. A repetição com cinco sementes (Tabela~\ref{tab:sementes}) confirma a diferença: o F1 médio é
+0,9799 no MLP e 0,9892 na CNN, com desvio padrão de 0,0005 e 0,0007, e o pior resultado da CNN
+(113 erros) é melhor que o melhor do MLP (194). A semente 42, usada nas demais tabelas, tem o
+pior F1 do MLP e um resultado próximo da média na CNN. A época de menor perda de validação varia
+entre as sementes (10 a 13 no MLP e 4 a 10 na CNN), o que mostra por que se guarda a melhor
+época, e não a última. Em parâmetros, a CNN
+usa 61.706, contra 203.530 do MLP, ou 3,3 vezes menos, graças ao compartilhamento de pesos.
+O tempo de treino, porém, foi maior: 76~s contra 42~s, provavelmente porque cada filtro é reaplicado em
+todas as posições, e o número de operações por imagem não acompanha o de parâmetros. Esses
+tempos são da GPU usada: nas cinco execuções variaram pouco (41,5~s e 75,8~s em média), mas em
+outras execuções o MLP chegou a levar 11~s, então valem como ordem de grandeza.
+
 \end{document}
