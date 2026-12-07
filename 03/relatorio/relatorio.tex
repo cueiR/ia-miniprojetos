@@ -1,0 +1,50 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,graphicx,url,float}
+\graphicspath{{../resultados/}}
+
+\title{Mini-projeto: visão computacional com redes neurais\\
+{\large MLP e rede convolucional (LeNet) no MNIST}}
+\author{\IEEEauthorblockN{Rafael Magalhães Coelho}
+\IEEEauthorblockA{Matrícula 12613EMC008}}
+
+\begin{document}
+\setlength{\emergencystretch}{3em}
+\maketitle
+
+\begin{abstract}
+Este trabalho classifica dígitos manuscritos do MNIST com um MLP com saída softmax e com
+uma rede convolucional no estilo LeNet, ambos em PyTorch e treinados com SGD. A escolha dos
+hiperparâmetros usou a perda em um conjunto de validação separado do treino. No teste, o MLP
+(uma camada oculta de 256 unidades, 203.530 parâmetros) atinge F1 macro de 0,979 e a CNN
+(61.706 parâmetros), 0,989, com 110 erros contra 206. Em cinco sementes, o F1 médio é 0,980 e 0,989, e os
+intervalos não se sobrepõem. A CNN usa um terço dos parâmetros, mas leva mais tempo para treinar. Código: \url{https://github.com/cueiR/ia-miniprojetos}.
+\end{abstract}
+
+\section{Dados e métricas de avaliação}
+O MNIST tem 60.000 imagens de treino e 10.000 de teste, em tons de cinza, de $28\times28$
+pixels e 10 classes (os dígitos de 0 a 9). Do treino foram separadas 10.000 imagens, por
+sorteio com semente 42, para validação, e restaram 50.000 para o ajuste dos pesos. A
+Tabela~\ref{tab:dados} mostra as contagens por classe. As classes são quase balanceadas: o
+dígito 1 é o mais frequente (11,3\% do treino) e o 5, o menos (9,0\%).
+
+Os pixels foram divididos por 255 e padronizados com a média (0,1306) e o desvio padrão
+(0,3081) calculados só nas 50.000 imagens de treino, e esses mesmos valores foram aplicados à
+validação e ao teste. A Figura~\ref{fig:exemplos} mostra três exemplos de cada dígito, com
+bastante variação de traço e inclinação.
+
+\begin{table}[H]\centering
+\caption{Imagens por dígito em cada conjunto.}\label{tab:dados}
+\footnotesize\input{tab_dados}\end{table}
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=.62\textwidth]{exemplos_painel.png}
+\caption{Três exemplos de cada dígito, do conjunto de treino.}\label{fig:exemplos}\end{figure*}
+
+\smallskip\noindent\textbf{Métricas.} Reportam-se acurácia, precisão, revocação e F1 (médias
+macro sobre as 10 classes) e a matriz de confusão, sempre no teste. O teste só foi usado
+depois de escolhidos o modelo e os hiperparâmetros, pela perda de validação.
+
+\end{document}
