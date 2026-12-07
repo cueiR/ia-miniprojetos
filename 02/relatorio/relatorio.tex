@@ -38,4 +38,63 @@ testados com e sem pesos de classe, e a escolha foi pela validação, nunca pelo
 árvores não usam distâncias, não há padronização. As métricas de treino do CDC são calculadas
 em 20.000 exemplos.
 
+\section{Árvore de decisão}
+\subsection{Sobre o método}
+Uma árvore de decisão é um conjunto de testes aninhados sobre os atributos. Cada nó interno
+aplica um teste do tipo ``atributo $\le$ limiar'' e envia o exemplo para o filho esquerdo ou
+direito. O algoritmo escolhe, entre todos os atributos e limiares candidatos, o par que mais
+reduz a impureza dos filhos, ponderada pelo tamanho de cada um. O critério de impureza mede
+quão misturadas estão as classes em um nó: o índice de Gini é $1-\sum_k p_k^2$ e a entropia é
+$-\sum_k p_k\log p_k$, em que $p_k$ é a proporção da classe $k$. Ambos valem zero em um nó
+puro e são máximos quando as classes são equiprováveis; na prática, as divisões escolhidas
+são quase sempre parecidas. O processo se repete recursivamente até um critério de parada.
+Uma folha prediz a classe mais frequente entre os exemplos de treino que chegaram a ela.
+
+\smallskip\noindent\textbf{Caixa branca.} A predição de um exemplo é uma sequência de testes
+legíveis, que podem ser lidos como regras (se HighBP $\le$ 0,5 e GenHlth $\le$ 2,5 \ldots).
+A estrutura pode ser desenhada (Figura~\ref{fig:arvore}), resumida pela profundidade e pelo
+número de folhas ou pela importância dos atributos. Em árvores profundas, porém, a legibilidade
+se perde na prática.
+
+\smallskip\noindent\textbf{Memorização.} Sem limite, a árvore continua dividindo até que cada
+folha seja pura, e pode chegar a uma folha por exemplo de treino, ajustando inclusive o
+ruído. Controlam esse comportamento \texttt{max\_depth}, \texttt{min\_samples\_leaf},
+\texttt{min\_samples\_split}, \texttt{max\_leaf\_nodes} e a poda por custo-complexidade.
+
+\smallskip\noindent\textbf{Instabilidade.} A cada nó, a divisão escolhida é a melhor
+entre candidatas que muitas vezes têm ganhos quase iguais. Uma pequena mudança nos dados
+pode trocar o atributo ou o limiar do nó, e todos os nós abaixo dele são recalculados. A
+árvore é, por isso, um modelo de alta variância.
+
+\subsection{Implementação}
+Foi usado o \texttt{DecisionTreeClassifier} com \texttt{GridSearchCV} sobre
+\texttt{criterion} (gini, entropia), \texttt{max\_depth} $\in\{3,5,7,10,15,\text{sem limite}\}$,
+\texttt{min\_samples\_leaf} $\in\{1,5,20\}$ e pesos de classe (nenhum ou balanceado), com 72
+combinações por conjunto. A Tabela~\ref{tab:hiper} mostra as escolhidas.
+
+\begin{table*}[!t]\centering
+\caption{Hiperparâmetros escolhidos pela validação cruzada ($n$: número de árvores; prof.:
+\texttt{max\_depth}; folha: \texttt{min\_samples\_leaf}; feat.: \texttt{max\_features};
+$\eta$: taxa de aprendizado; sub.: \texttt{subsample}; bal.: pesos balanceados).}\label{tab:hiper}
+\footnotesize\input{tab_hiper}\end{table*}
+
+\subsection{Resultados}
+No CDC, o F1 de validação do melhor modelo é 0,605 (profundidade 7, 126 folhas, pesos
+balanceados), e no teste, 0,610 (Tabela~\ref{tab:cdc}). No Dry Bean, o melhor é uma árvore de
+profundidade 10 com 237 folhas, F1 de 0,921 na validação e 0,920 no teste
+(Tabela~\ref{tab:bean}).
+
+\textbf{Há sobreajuste?} No Dry Bean, o F1 cai de 0,958 no treino para 0,920 no teste,
+uma queda de 0,038, o que indica sobreajuste moderado: a árvore, com 237 folhas, ajusta
+em parte o treino. No CDC, a árvore escolhida quase não muda (0,612 contra 0,610), porque é
+rasa e cada folha tem pelo menos 20 exemplos. A busca confirma o papel da restrição: a melhor
+árvore sem pesos de classe tem F1 de 0,772 no treino e 0,607 no teste, uma diferença de 0,165.
+Esse valor mistura sobreajuste com o efeito dos pesos, mas mostra que, sem regularizar, a árvore
+decora o treino sem ganhar no teste.
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=.72\textwidth]{arvore_cdc.png}
+\caption{CDC: dois primeiros níveis da árvore escolhida. Cores indicam a classe majoritária
+do nó. A raiz divide por pressão alta (HighBP).}\label{fig:arvore}\end{figure*}
+
 \end{document}
