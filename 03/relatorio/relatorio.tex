@@ -204,4 +204,11 @@ limitações, a busca foi pequena (12 configurações do MLP e 4 da CNN, com uma
 manteve fixos o momento, o tamanho do lote e o número de épocas, sem \emph{data augmentation}. A classificação de texturas, mencionada na apresentação do enunciado,
 não foi feita, pois nenhuma seção a especifica.
 
+\section{Reprodutibilidade}
+O código está em \url{https://github.com/cueiR/ia-miniprojetos}, na pasta \texttt{03}.
+\texttt{python main.py mlp} e \texttt{python main.py cnn} executam as buscas e salvam os
+resultados, \texttt{analise.py} gera as figuras e a análise de erros, \texttt{sementes.py} repete os
+modelos escolhidos com cinco sementes e \texttt{tabelas.py} gera as tabelas. O MNIST é baixado automaticamente. Os resultados foram obtidos em uma GPU e são
+determinísticos, com semente 42.
+
 \end{document}
