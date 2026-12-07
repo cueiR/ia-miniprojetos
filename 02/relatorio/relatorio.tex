@@ -1,0 +1,41 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,graphicx,url,float}
+\graphicspath{{../resultados/}}
+
+\title{Mini-projeto: classificação com métodos tradicionais II\\
+{\large Árvore de decisão, floresta aleatória e XGBoost em dados de diabetes (CDC) e de grãos de feijão}}
+\author{\IEEEauthorblockN{Rafael Magalhães Coelho}
+\IEEEauthorblockA{Matrícula 12613EMC008}}
+
+\begin{document}
+\setlength{\emergencystretch}{3em}
+\maketitle
+
+\begin{abstract}
+Este trabalho avalia uma árvore de decisão, uma floresta aleatória e o XGBoost nos mesmos
+dois conjuntos do mini-projeto I: um problema binário desbalanceado (diabetes, CDC) e um de
+sete classes (Dry Bean). A escolha de hiperparâmetros usou apenas o treino. No CDC, a floresta
+tem o melhor F1 macro no teste (0,644), à frente do XGBoost (0,627) e da árvore (0,610); no
+Dry Bean, floresta e XGBoost empatam (0,932 e 0,931) e superam a árvore (0,920). O ganho com
+o número de árvores satura por volta de 25. Código: \url{https://github.com/cueiR/ia-miniprojetos}.
+\end{abstract}
+
+\section{Dados e protocolo}
+Os conjuntos, a limpeza (remoção de valores ausentes e de duplicadas), a divisão estratificada
+80/20 com semente 42 e as métricas (acurácia, precisão, revocação e F1, médias macro, e
+matrizes de confusão) são os mesmos do mini-projeto I, o que permite comparar os métodos dos
+dois trabalhos. O CDC (OpenML, conjunto 46841) tem 229.474 linhas depois da limpeza, com
+15,3\% de casos positivos; o Dry Bean (UCI Machine Learning Repository) tem 13.543 linhas e
+sete classes, de 3,9\% a 26,2\%.
+
+A busca de hiperparâmetros usou validação cruzada estratificada com 5 partições e F1 macro,
+numa subamostra estratificada de 10.000 exemplos do treino. O modelo final, com os
+hiperparâmetros escolhidos, foi ajustado no treino completo. Árvore, floresta e XGBoost foram
+testados com e sem pesos de classe, e a escolha foi pela validação, nunca pelo teste. Como
+árvores não usam distâncias, não há padronização. As métricas de treino do CDC são calculadas
+em 20.000 exemplos.
+
+\end{document}
