@@ -1,0 +1,63 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,graphicx,url,float}
+\graphicspath{{../resultados/}}
+
+\title{Mini-projeto: classificação com métodos tradicionais I\\
+{\large SVM, regressão logística e $k$-NN em dados de diabetes (CDC) e de grãos de feijão}}
+\author{\IEEEauthorblockN{Rafael Magalhães Coelho}
+\IEEEauthorblockA{Matrícula 12613EMC008}}
+
+\begin{document}
+\setlength{\emergencystretch}{3em}
+\maketitle
+
+\begin{abstract}
+Este trabalho avalia SVM (linear e gaussiana), regressão logística e $k$ vizinhos mais
+próximos ($k$-NN) em um problema binário desbalanceado (diabetes, CDC) e em um problema de
+sete classes (Dry Bean). A escolha de hiperparâmetros usou apenas o treino. No CDC, a SVM
+gaussiana e a regressão logística empatam na prática (F1 macro de 0,631 e 0,628); no Dry
+Bean, os métodos ficam entre 0,928 e 0,934. Código: \url{https://github.com/cueiR/ia-miniprojetos}.
+\end{abstract}
+
+\section{Dados e métricas de avaliação}
+\subsection{CDC Diabetes Health Indicators}
+O CDC Diabetes Health Indicators (OpenML, conjunto 46841) reúne 253.680 respostas de um inquérito de
+saúde, com 21 atributos e o alvo \texttt{Diabetes\_binary}. A remoção de duplicadas deixou
+229.474 linhas (15,3\% positivas, antes 13,9\%). Dos atributos, 14 são binários e 7
+numéricos ou ordinais. A Tabela~\ref{tab:cdc} apresenta algumas informações relevantes: 80\%
+dos valores de BMI ficam entre 22 e 37, mas o máximo chega a 98. Em média, quem tem
+diabetes apresenta BMI maior (32,0 contra 28,1), mais idade e pior saúde geral declarada
+(GenHlth, em que 5 é a pior).
+
+\begin{table}[H]\centering\caption{CDC: estatísticas de atributos selecionados.}\label{tab:cdc}
+\scriptsize\setlength{\tabcolsep}{3pt}\resizebox{\columnwidth}{!}{\input{tab_cdc}}\end{table}
+
+\subsection{Dry Bean}
+O Dry Bean (UCI Machine Learning Repository) descreve 13.611 grãos por 16 medidas de forma extraídas de imagens,
+em sete variedades. A remoção de duplicadas deixou 13.543 linhas (de 3,9\% BOMBAY a 26,2\%
+DERMASON). A Tabela~\ref{tab:bean} apresenta algumas informações relevantes: a área tem
+mediana (44.580) bem abaixo da média (53.048), o que indica cauda à direita. BOMBAY, a
+classe mais rara, tem área mediana de 171.494, mais que o dobro de qualquer outra
+variedade. As escalas muito diferentes entre atributos justificam a padronização.
+
+\begin{table}[H]\centering\caption{Dry Bean: estatísticas de atributos selecionados.}\label{tab:bean}
+\scriptsize\setlength{\tabcolsep}{2pt}\resizebox{\columnwidth}{!}{\input{tab_bean}}\end{table}
+
+\subsection{Protocolo e métricas}
+Divisão estratificada 80/20 (semente 42). A validação cruzada
+estratificada com 5 partições, com F1 macro como critério, usou uma subamostra de 10\,000
+exemplos do treino. A padronização fica dentro do \emph{pipeline}, ajustada em cada
+partição. A SVM é treinada nessa subamostra, pois seu custo cresce rápido com
+o número de exemplos; os demais modelos usam todo o treino. SVM e regressão logística foram
+testadas com e sem pesos balanceados. Reportam-se acurácia, precisão, revocação e F1
+(médias macro) e matrizes de confusão.
+
+\smallskip\noindent\textbf{Por que não usar só a acurácia.} No CDC, responder sempre ``sem diabetes'' dá
+cerca de 0,847 de acurácia no teste sem identificar nenhum caso. A SVM linear sem pesos fez
+exatamente isso (F1 macro de 0,459). A acurácia é dominada pela classe majoritária e não
+distingue os tipos de erro.
+
+\end{document}
