@@ -235,4 +235,45 @@ fragmentada, sinal de alta variância; a figura é apenas ilustrativa.
 \caption{Regiões de decisão em duas componentes principais: CDC (acima; azul sem diabetes,
 laranja com diabetes) e Dry Bean (abaixo).}\label{fig:fronteira}\end{figure*}
 
+\section{Comparação}
+\begin{table*}[!t]\centering
+\caption{Métricas macro no teste e F1 no treino (F1 tr.).}\label{tab:teste}
+\footnotesize\input{tab_teste}\end{table*}
+A Figura~\ref{fig:painel} e a Tabela~\ref{tab:teste} reúnem os resultados. Pelo F1 de
+teste, a SVM gaussiana é a primeira nos dois conjuntos, por margem pequena; pela
+validação cruzada, no CDC, a regressão logística fica ligeiramente à frente.
+\begin{figure*}[!t]\centering
+\includegraphics[width=.22\textwidth]{comparacao_f1.png}\\
+\includegraphics[width=.19\textwidth]{svm_cdc_rbf_balanced.png}
+\includegraphics[width=.19\textwidth]{logistica_cdc_balanced.png}
+\includegraphics[width=.19\textwidth]{knn_cdc_.png}\\
+\includegraphics[width=.23\textwidth]{svm_bean_rbf_None.png}
+\includegraphics[width=.23\textwidth]{logistica_bean_None.png}
+\includegraphics[width=.23\textwidth]{knn_bean_.png}
+\caption{F1 macro no teste e matrizes de confusão: SVM gaussiana, regressão logística e
+$k$-NN (da esquerda para a direita), no CDC e no Dry Bean.}\label{fig:painel}\end{figure*}
+
+\smallskip\noindent\textbf{A diferença é significativa?} Aplicou-se o teste exato de
+McNemar aos erros pareados (Tabela~\ref{tab:mcnemar}), com limite de 0,017
+(Bonferroni, três pares por conjunto).
+\begin{table}[H]\centering
+\caption{Valores de $p$ do teste de McNemar.}\label{tab:mcnemar}\footnotesize
+\begin{tabular}{lrr}
+\hline
+Par & CDC & Dry Bean\\
+\hline
+SVM RBF $\times$ reg. logística & $<0{,}001$ & 0,30\\
+SVM RBF $\times$ $k$-NN & $<0{,}001$ & 0,047\\
+Reg. logística $\times$ $k$-NN & $<0{,}001$ & 0,37\\
+\hline
+\end{tabular}
+\end{table}
+No CDC, o teste tem 45\,895 exemplos e detecta diferenças pequenas: SVM e regressão
+logística diferem em acertos, mas só 0,003 em F1. Além disso, o teste compara acertos, não
+F1. No Dry Bean, nenhum par passa o limite corrigido. A regressão logística é uma escolha
+razoável: desempenho próximo ao melhor e custo muito menor.
+
+\smallskip\noindent\textbf{Limitações.} Uma única divisão treino/teste; SVM treinada com menos exemplos que
+os demais; $k$ escolhido na subamostra; alguns valores de $C$ no limite da grade.
+
 \end{document}
